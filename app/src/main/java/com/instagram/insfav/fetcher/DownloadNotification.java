@@ -116,10 +116,8 @@ final class DownloadNotification {
             return;
         }
         long now=android.os.SystemClock.elapsedRealtime();
-        if(now-lastAt<1000&&phase.equals(lastPhase))return;
-        // Changing between busy/waiting on each account must not flood NotificationManager.
-        boolean terminal=phase.equals("Completed")||phase.startsWith("Finished:")||phase.equals("Rate Limited")||phase.startsWith("Paused")||phase.startsWith("Interrupted")||phase.startsWith("Stopped");
-        if(!terminal&&now-lastAt<1000)return;
+        if(now-lastAt<1000)return;
+        // Account changes are reflected without producing a notification update for every poll.
         lastAt=now;lastPhase=phase;
         try{c.getSystemService(NotificationManager.class).notify(id,create(c,phase));}catch(RuntimeException ignored){}
     }
