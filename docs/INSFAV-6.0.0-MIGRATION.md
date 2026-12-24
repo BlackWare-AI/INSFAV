@@ -7,7 +7,7 @@ Bring the applicable, merged INSFAV Plus improvements into the original INSFAV a
 Target release: **6.0.0**  
 Target version code: **24** (the current published source is 5.0.0 / 23).
 
-This PR remains intentionally draft. Batches 1–4 have been implemented or audited; the remaining work is final behavioral review and clean CI verification. No merge or release is authorized.
+This PR remains intentionally draft. Batches 1–6 have been implemented or audited; the remaining work is final behavioral review and clean CI verification. No merge or release is authorized.
 
 ## Porting rules
 
@@ -44,14 +44,14 @@ Source: Plus PR #45.
 ### Batch 3 — Fetcher lifecycle and notification improvements
 Source: Plus PRs #46 and #48, plus relevant earlier Fetcher PRs.
 
-- Current-account progress and clear completion state in notifications.
-- Functional, persisted Keep Awake control.
+- Current-account progress, percentage completion, and an inline completion-check indicator in notifications.
+- Functional, persisted Keep Awake control, including an actionable completion notification that survives process recreation.
 - Restore a partial wake lock only through the explicit Keep Awake preference/notification action.
 - Restore a fresh process token only for a previously armed queue with no user pause or bulk-disable, and with background or Keep Awake explicitly enabled.
 - Pause/Stop disables Keep Awake; bulk-disable remains authoritative.
 - Report the active/last account and its result in the notification.
 - Distinguish a real scheduled-window end from the normal two-minute WorkManager batch yield.
-- Preserve INSFAV's existing Pause/Stop notification actions and service lifecycle; Plus PR #48's notification redesign is not copied.
+- Adapt Plus PR #48's compact notification presentation while preserving INSFAV's Pause/Stop actions and service lifecycle; the Plus-only removal of Pause is not copied.
 
 ### Batch 4 — Performance, inventory, and reliability
 Source: Plus PRs #1, #2, #9, #24, #35, and related tests.
@@ -74,7 +74,7 @@ Source: Plus PRs #10, #21, #23, #25, #26, #30, #31, #34, #37–#40.
 Source: Plus PRs #3–#8 and #41–#43.
 
 - Audited folder matrix modes, archive round-trip metadata, focus restoration, text-selection handling, list/avatar matrix modes, and current AMOLED layout.
-- The relevant behavior is already present in INSFAV. Plus-only layout/selector/notification redesign is intentionally excluded where it would replace established INSFAV behavior.
+- The relevant behavior is already present in INSFAV. The compact notification progress/account-completion treatment is adapted separately; the established INSFAV layout and navigation remain unchanged.
 
 ## Explicit exclusions
 
@@ -96,6 +96,6 @@ Source: Plus PRs #3–#8 and #41–#43.
 - [ ] Final diff reviewed before merge; no automatic merge or release.
 
 ### Current verification notes
-- The previous full Gradle run found two notification test failures; test isolation and compact notification formatting were corrected.
-- The next session run found three outdated homepage-preflight expectations and one stale integrated queue-order expectation; tests were updated to validate direct profile dispatch and real per-profile security responses.
-- The Android verification run's baseline native-image benchmark could not download a Robolectric native artifact. This is a CI/network issue before the current app build, not a source assertion; rerun after the artifact endpoint is reachable.
+- The first browser regression run exposed an outdated bottom-navigation assertion after the favorites search control was added. The control now uses its own search-control class; the information button remains the only navigation button.
+- A later Gradle compile run caught a duplicate notification-state declaration; it was fixed. Notification tests now cover persistent completion and the inline account-completion icon.
+- A previous run also received Maven Central HTTP 429 while resolving a Robolectric artifact. The current full Android and session-durability workflows are being rerun; their results are not yet final.
