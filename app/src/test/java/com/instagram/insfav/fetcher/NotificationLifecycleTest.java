@@ -15,6 +15,15 @@ public class NotificationLifecycleTest {
   new QueueControlReceiver().onReceive(c,new Intent("keep_awake"));
   assertFalse(KeepAwakeController.enabled(c));
  }
+ @Test public void optedInSuccessfulCompletionKeepsItsNotificationVisible(){
+  SessionState.prefs(c).edit().putBoolean("keepAwake",true).putBoolean("background",false)
+   .putBoolean("armed",true).putBoolean("userPaused",false).putString("manualRunToken",ManualRun.TOKEN).commit();
+  Notification done=DownloadNotification.create(c,"Completed");
+  assertTrue((done.flags&Notification.FLAG_ONGOING_EVENT)!=0);
+  assertFalse((done.flags&Notification.FLAG_AUTO_CANCEL)!=0);
+  assertEquals(0,done.getTimeoutAfter());
+  assertEquals("Keep awake: ON",done.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString());
+ }
  @Test public void savedTimeoutsFinishClearlyWithoutDebugCountersOrPermanentWaiting(){
   try(QueueStore q=new QueueStore(c)){q.sync(java.util.Arrays.asList("done","later"));q.mark("done","SUCCESS","VALID_WEBP");q.attempted("later");q.mark("later","RETRY_LATER","WEBVIEW_TIMEOUT");}
   Notification n=DownloadNotification.create(c,"Finished: previous failures saved; use Retry to try again");
