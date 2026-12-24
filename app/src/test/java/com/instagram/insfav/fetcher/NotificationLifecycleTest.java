@@ -23,6 +23,16 @@ public class NotificationLifecycleTest {
   KeepAwakeController.setEnabled(c,true,false);
   assertFalse(KeepAwakeController.enabled(c));
  }
+ @Test public void completedKeepAwakeNotificationSurvivesWithoutHoldingCpuAwake()throws Exception{
+  SessionState.prefs(c).edit().putBoolean("keepAwake",true).putBoolean("armed",false)
+   .putBoolean("userPaused",true).putString("state","Completed").remove("manualRunToken").commit();
+  KeepAwakeController.restore(c);
+  assertTrue(KeepAwakeController.enabled(c));
+  java.lang.reflect.Field field=KeepAwakeController.class.getDeclaredField("wakeLock");
+  field.setAccessible(true);
+  android.os.PowerManager.WakeLock lock=(android.os.PowerManager.WakeLock)field.get(null);
+  assertTrue(lock==null||!lock.isHeld());
+ }
  @Test public void accountCompletionShowsInlineCheckWithoutChangingQueueControls(){
   QueueControl.accountStarted("active_account");
   Notification active=DownloadNotification.create(c,"Downloading");
