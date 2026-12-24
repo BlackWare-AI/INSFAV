@@ -1,14 +1,18 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+pluginManagement {
+    repositories {
+        google()
+        // Mirror Maven Central before its rate-limited endpoint for cold CI runners.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        // Robolectric artifacts can receive Maven Central HTTP 429 responses on cold CI runners.
-        // Use Google's read-only Maven Central mirror first, then retain Maven Central as fallback.
-        maven {
-            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-            content { includeGroup("org.robolectric") }
-        }
+        // Google-hosted read-only mirror also serves transitive Central dependencies.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
 }
