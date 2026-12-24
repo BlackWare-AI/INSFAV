@@ -6,7 +6,7 @@
  const request=(command,data)=>{if(window.Android?.request)window.Android.request(JSON.stringify({command,...data}));};
  try{
   const bridge=window.Android?.request;
-  if(typeof bridge==='function')window.Android.request=raw=>{try{const value=JSON.parse(raw);if(value.command==='view-remote'){viewerUser=value.user;viewerToken=value.token;}}catch(_){}return bridge.call(window.Android,raw);};
+  if(typeof bridge==='function')window.Android.request=raw=>{try{const value=JSON.parse(raw);if(value.command==='view-remote'){viewerUser=value.user;viewerToken=value.token;}else if(value.command==='view-closed'){viewerToken='';}}catch(_){}return bridge.call(window.Android,raw);};
  }catch(_){}
  const currentUser=()=>{const match=document.getElementById('viewer-caption')?.textContent.match(/^@([a-z0-9._]+)/i);return match?match[1].toLowerCase():viewerUser;};
  const update=()=>{
@@ -36,7 +36,7 @@
   else if(event==='favorites'&&data){users=new Set(data.users||[]);if(snapshot)snapshot={...snapshot,favoriteUsers:[...users]};}
   const result=baseEvent(event,data);
   if(event==='bootstrap'||event==='imported'||event==='favorites'){
-   if(favoriteOnly&&(event==='favorites'||event==='imported'))showCurrent();
+   if(favoriteOnly&&(event==='bootstrap'||event==='favorites'||event==='imported'))showCurrent();
    else update();
   }
   return result;
