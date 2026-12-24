@@ -78,7 +78,7 @@ final class QueueEngine {
      finally{if(original!=null)Arrays.fill(original,(byte)0);QueueControl.accountFinished(user,accountStatus);it.remove();}
      Map<String,Integer> totals=queue.counts();finished=++QueueControl.runProcessed;long elapsed=Math.max(1,System.currentTimeMillis()-started);QueueControl.completedPerMinute=finished*60000.0/elapsed;QueueControl.etaSeconds=finished>=3?(long)(Math.max(0,totals.getOrDefault("PENDING",0)+totals.getOrDefault("RETRY_LATER",0)-queue.held())*60.0/QueueControl.completedPerMinute):-1;state("Downloading");
     }
-    if(!completed){if(android.os.SystemClock.elapsedRealtime()-lastSignal>=1000)state(broker.authenticating!=null?"Verifying session":QueueControl.activeAccounts==0?"Waiting for worker delay":"Downloading");long now=System.currentTimeMillis(),until=RunPolicy.read(settings).windowEnd(now,ZoneId.systemDefault());synchronized(completionSignal){if(completions.get()==observed)completionSignal.wait(Math.max(1,Math.min(1000,until-now)));}}
+    if(!completed){if(android.os.SystemClock.elapsedRealtime()-lastSignal>=1000)state(QueueControl.activeAccounts==0?"Waiting for worker delay":"Downloading");long now=System.currentTimeMillis(),until=RunPolicy.read(settings).windowEnd(now,ZoneId.systemDefault());synchronized(completionSignal){if(completions.get()==observed)completionSignal.wait(Math.max(1,Math.min(1000,until-now)));}}
    }
    state(QueueControl.requested?QueueControl.requestedState:cancelledState);
   }catch(SecurityException e){settings.edit().putString("blocked","STORAGE_PERMISSION_LOST").commit();state("Paused: folder write permission required");}
