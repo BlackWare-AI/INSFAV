@@ -19,6 +19,9 @@ final class QueueControl {
  static synchronized void clearActiveUsernames(){activeUsernames.clear();current="";}
  static synchronized void resetAccountActivity(){activeUsernames.clear();current="";lastAccount="";lastAccountResult="";}
  static synchronized String accountLabel(){if(!current.isEmpty())return "Downloading @"+current;if(!lastAccount.isEmpty())return (lastAccountResult.equals("Downloaded")||lastAccountResult.equals("Existing")?"✓ ":"")+"@"+lastAccount+" · "+lastAccountResult;return "";}
+ static synchronized java.util.List<String> activeUsernames(){return new java.util.ArrayList<>(activeUsernames);}
+ static synchronized String lastAccount(){return lastAccount;}
+ static synchronized String lastAccountResult(){return lastAccountResult;}
     static void pause(Context context, boolean stop) {
         KeepAwakeController.setEnabled(context, false, false);
         requestedState = stop ? "Stopped" : "Paused"; requested = true;
