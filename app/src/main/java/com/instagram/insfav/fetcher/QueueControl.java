@@ -13,9 +13,12 @@ final class QueueControl {
     static volatile String requestedState = "Paused", current = "", phase = "Idle";
     static volatile long etaSeconds = -1;
  private static final java.util.LinkedHashSet<String> activeUsernames = new java.util.LinkedHashSet<>();
- static synchronized void accountStarted(String user){activeUsernames.add(user);current=user;lastResult="";}
- static synchronized void accountFinished(String user,String result){activeUsernames.remove(user);current=activeUsernames.isEmpty()?"":activeUsernames.iterator().next();lastResult=result;}
+ private static String lastAccount="",lastAccountResult="";
+ static synchronized void accountStarted(String user){activeUsernames.add(user);current=user;lastAccount="";lastAccountResult="";}
+ static synchronized void accountFinished(String user,String result){activeUsernames.remove(user);current=activeUsernames.isEmpty()?"":activeUsernames.iterator().next();lastAccount=user;lastAccountResult=result;}
  static synchronized void clearActiveUsernames(){activeUsernames.clear();current="";}
+ static synchronized void resetAccountActivity(){activeUsernames.clear();current="";lastAccount="";lastAccountResult="";}
+ static synchronized String accountLabel(){if(!current.isEmpty())return "Downloading @"+current;if(!lastAccount.isEmpty())return "@"+lastAccount+" · "+lastAccountResult;return "";}
     static void pause(Context context, boolean stop) {
         KeepAwakeController.setEnabled(context, false, false);
         requestedState = stop ? "Stopped" : "Paused"; requested = true;
