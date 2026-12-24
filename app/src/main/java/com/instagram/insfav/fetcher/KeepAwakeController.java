@@ -29,7 +29,9 @@ final class KeepAwakeController {
     }
 
     static synchronized void setEnabled(Context context, boolean enabled, boolean refresh) {
-        if (enabled && (BulkControl.disabled(context) || !ManualRun.authorized(SessionState.prefs(context))\n                || !SessionState.prefs(context).getBoolean("armed", false)\n                || SessionState.prefs(context).getBoolean("userPaused", true))) enabled = false;
+        if (enabled && (BulkControl.disabled(context) || !ManualRun.authorized(SessionState.prefs(context))
+                || !SessionState.prefs(context).getBoolean("armed", false)
+                || SessionState.prefs(context).getBoolean("userPaused", true))) enabled = false;
         SharedPreferences prefs = SessionState.prefs(context);
         if (!prefs.edit().putBoolean(PREF, enabled).commit())
             throw new IllegalStateException("Keep-awake preference could not be saved");
