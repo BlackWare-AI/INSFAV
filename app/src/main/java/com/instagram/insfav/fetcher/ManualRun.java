@@ -3,7 +3,7 @@ package com.instagram.insfav.fetcher;
 import android.content.SharedPreferences;
 import java.util.UUID;
 
-/** A process restart cannot reuse an old foreground intent or persisted run permission. */
+/** A process restart receives a fresh token only for an explicitly authorized run. */
 final class ManualRun {
     static final String TOKEN=UUID.randomUUID().toString();
     static void reset(SharedPreferences p){
