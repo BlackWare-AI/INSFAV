@@ -25,6 +25,7 @@ The Plus PR #24 performance work was compared against the INSFAV target branch. 
 - `StatusTasks` coalescing for replaceable status requests while commands remain serialized.
 - `Store` index generations, durable `IndexJournal` batching/reuse, settings-write deduplication, and index snapshot recovery.
 - Bulk `QueueStore.images()` reads used by `FetcherCatalog.seed()`, avoiding per-account point reads during catalog synchronization.
+- The Plus PR #8 queue changes are also reflected in the target: eligible accounts are dispatched newest-first, and cancellation of active profile setup poisons the provider so Resume does not reuse a cancelled session.
 - Folder matrix layout preferences and the separate folder-grid renderer, including persistence in settings backup.
 
 These were verified in the current INSFAV branch and were not overwritten with Plus copies.
