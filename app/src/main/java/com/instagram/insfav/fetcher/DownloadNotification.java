@@ -1,6 +1,10 @@
 package com.instagram.insfav.fetcher;
 
 import android.app.*;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import com.instagram.insfav.MainActivity;
 import com.instagram.insfav.R;
 import android.content.*;
@@ -32,9 +36,35 @@ final class DownloadNotification {
         }
         String summary(){return String.format(Locale.ROOT,"Downloaded %d · Existing %d · Failed %d · Skipped %d · Pending %d",downloaded,existing,failed,skipped,pending);}
     }
+    private static String currentAccount(){
+        java.util.List<String> active=QueueControl.activeUsernames();
+        return active.isEmpty()?QueueControl.lastAccount():active.get(0);
+    }
+    private static boolean lastAccountCompleted(){
+        if(!QueueControl.activeUsernames().isEmpty())return false;
+        String result=QueueControl.lastAccountResult();
+        return result.equals("Downloaded")||result.equals("Existing");
+    }
+    private static CharSequence accountLine(Context c,Progress progress){
+        SpannableStringBuilder line=new SpannableStringBuilder(progress.percent+"%");
+        String username=currentAccount();
+        if(!username.isEmpty()){
+            line.append("  @").append(username);
+            if(lastAccountCompleted()){
+                Drawable check=c.getDrawable(R.drawable.ic_account_check);
+                if(check!=null){
+                    int size=Math.round(18*c.getResources().getDisplayMetrics().density);
+                    check.setBounds(0,0,size,size);
+                    line.append("  ").append("\uFFFC");
+                    line.setSpan(new ImageSpan(check,ImageSpan.ALIGN_CENTER),line.length()-1,line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }else line.append("  ✓");
+            }
+        }
+        return line;
+    }
     static Notification preparing(Context c) {
         channel(c);
-        Notification.Builder builder=new Notification.Builder(c,"downloads").setSmallIcon(R.drawable.ic_download_status).setContentTitle(NotificationText.text(c,"INSFAV Thumbnail Fetcher")).setContentText(NotificationText.text(c,"STARTING · Loading saved queue and index")).setProgress(0,0,true).setOnlyAlertOnce(true).setOngoing(true);
+        Notification.Builder builder=new Notification.Builder(c,"downloads").setSmallIcon(R.drawable.ic_download_status).setContentTitle(NotificationText.text(c,"INSFAV Thumbnail Fetcher")).setContentText("0%").setStyle(new Notification.BigTextStyle().bigText("0%\nDownloaded 0")).setProgress(100,0,false).setOnlyAlertOnce(true).setOngoing(true);
         addKeepAwakeAction(c,builder);
         return builder.build();
     }
@@ -49,11 +79,11 @@ final class DownloadNotification {
         boolean keepForRecovery=keepAwake&&WorkScheduler.enabled(SessionState.prefs(c))
             &&(rate||progress.status.equals("Paused")||progress.status.equals("Interrupted"));
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        String account=QueueControl.accountLabel();
-        String compact=account.isEmpty()||terminal?progress.status+" · Downloaded "+progress.downloaded:account+" · Downloaded "+progress.downloaded;
-        String detail="Downloaded "+progress.downloaded+" · Remaining "+progress.pending
-            +"\nExisting "+progress.existing+" · Skipped "+progress.skipped+" · Failed "+progress.failed;
-        if(!account.isEmpty())detail=account+"\n"+detail;
+        CharSequence account=accountLine(c,progress);
+        String compact=account.toString();
+        String detail=account+"\nDownloaded "+progress.downloaded
+            +" · Remaining "+progress.pending+"\nExisting "+progress.existing
+            +" · Skipped "+progress.skipped+" · Failed "+progress.failed;
         if(progress.held>0)detail+="\n"+progress.held+" saved for manual Retry";
         android.content.SharedPreferences prefs=SessionState.prefs(c);
         if(rate){long until=prefs.getLong("retryAt",0);detail+="\n"+(prefs.getInt("blockedHttp",0)==429?"HTTP 429":"Instagram rate-limit page")+(until>0?" · Cooldown until "+new java.text.SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(new Date(until)):" · Cooldown duration unknown")+"\n"+(WorkScheduler.enabled(prefs)?"Automatic resume scheduled within working hours; Android may defer":"Resume manually after cooldown");}
@@ -63,8 +93,7 @@ final class DownloadNotification {
         Notification.Builder builder=new Notification.Builder(c,"downloads").setSmallIcon(icon).setContentTitle(NotificationText.text(c,"INSFAV Thumbnail Fetcher")).setContentText(NotificationText.text(c,compact))
             .setStyle(new Notification.BigTextStyle().bigText(NotificationText.text(c,detail))).setContentIntent(open).setOnlyAlertOnce(true)
             .setOngoing(!terminal||keepAfterCompletion||keepForRecovery).setAutoCancel(terminal&&!keepAfterCompletion&&!keepForRecovery)
-            .setProgress(Math.max(1,progress.total),progress.done,false);
-        if(progress.status.equals("Starting")){int total=prefs.getInt("indexTotal",0),processed=prefs.getInt("indexProcessed",0);builder.setProgress(total,processed,total==0).setContentText(NotificationText.text(c,total>0?"STARTING · Indexing "+processed+" / "+total:"STARTING · Loading persistent index"));}
+            .setProgress(100,progress.percent,false);
         if(rate&&prefs.getLong("retryAt",0)>System.currentTimeMillis())builder.setWhen(prefs.getLong("retryAt",0)).setUsesChronometer(true).setChronometerCountDown(true);
         if(keepAwake)builder.setSubText(NotificationText.text(c,"Keep awake: ON"));
         if(completed&&!keepAfterCompletion)builder.setTimeoutAfter(6000);
