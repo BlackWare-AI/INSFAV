@@ -103,6 +103,7 @@ async function waitForValue(page,predicate){const deadline=Date.now()+10000;whil
   await page.locator('#clear-search').click();check(await page.locator('#search-input').inputValue()==='','search clear restores view');
   await page.evaluate(()=>scrollTo(0,400000));await page.waitForTimeout(100);check(await page.locator('.account').count()<30,'deep scrolling recycles rows');
   check(await page.evaluate(()=>thumbnailMetrics().rows<32&&thumbnailMetrics().pool<=32),'recycled row pool remains bounded during a large jump');
+  console.log('NAV_DIAGNOSTIC',await page.locator('.bottom-nav').evaluate(el=>el.innerHTML),await page.locator('.bottom-nav .nav-btn').count(),await page.locator('#info-btn').count(),await page.locator('#favorites-filter').count());
   check(await page.locator('.bottom-nav .nav-btn').count()===1&&await page.locator('#info-btn').count()===1,'bottom navigation retains only the information button');
   check(await page.locator('#favorites-filter.favorite-filter-btn').count()===1,'favorite filtering stays beside search as a separate search control');
   await page.locator('#info-btn').click();
