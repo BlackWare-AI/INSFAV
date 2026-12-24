@@ -25,7 +25,7 @@ public final class Fetcher {
  private static List<String> lastSynced;private static final AtomicLong lastPublished=new AtomicLong();
  private static Context context;private static Host host;private static final CopyOnWriteArraySet<Listener> listeners=new CopyOnWriteArraySet<>();
  private static final AtomicLong generation=new AtomicLong();private static volatile String viewerToken="";private static volatile String viewerUser="";private static volatile byte[] fullBytes;private static volatile String fullMime="image/jpeg";private static CompletableFuture<byte[]> viewing;
- public static void initialize(Context c,Host h){context=c.getApplicationContext();host=h;HdThumbnailJobs.recover(context,h);lastSynced=null;ManualRun.reset(SessionState.prefs(context));WorkScheduler.cancel(context);if(!running())DownloadNotification.clear(context);}
+ public static void initialize(Context c,Host h){context=c.getApplicationContext();host=h;HdThumbnailJobs.recover(context,h);lastSynced=null;ManualRun.reset(SessionState.prefs(context));KeepAwakeController.restore(context);if(ManualRun.authorized(SessionState.prefs(context))&&WorkScheduler.enabled(SessionState.prefs(context))){WorkScheduler.recovery(context);WorkScheduler.plan(context,false);}else WorkScheduler.cancel(context);if(!running())DownloadNotification.clear(context);}
  static Host host(){if(host==null)throw new IllegalStateException("FETCHER_NOT_READY");return host;}
  public static void addListener(Listener l){listeners.add(l);}public static void removeListener(Listener l){listeners.remove(l);}
   private static final ScheduledExecutorService updates =
@@ -145,7 +145,7 @@ public final class Fetcher {
   FetchService.request(context,action);WorkScheduler.recovery(context);publish();
  }
  public static void indexPersistenceFailure(){if(context==null)return;SessionState.prefs(context).edit().putString("blocked","INDEX_SNAPSHOT_FAILED").putString("state","Paused: index snapshot failed; durable changes preserved").commit();FetchBroker.get(context).cancelAll();WorkScheduler.cancel(context);publish(true);}
- public static void foregroundStopped(){closeViewer();if(!SessionState.prefs(context).getBoolean("background",false)&&running())QueueControl.pause(context,false);}
+ public static void foregroundStopped(){closeViewer();if(!SessionState.prefs(context).getBoolean("background",false)&&!KeepAwakeController.enabled(context)&&running())QueueControl.pause(context,false);}
  public static JSONObject snapshot()throws Exception{
   SharedPreferences p=SessionState.prefs(context);JSONObject out=new JSONObject();JSONObject resolution;int total=0;Map<String,Integer> counts;
   try(QueueStore q=new QueueStore(context)){counts=q.counts();out.put("phases",new JSONObject(q.phases())).put("held",q.held()).put("recordedOutcomes",q.recordedOutcomes());if(!running()&&!bulkDisabled())FetcherCatalog.seed(q);resolution=FetcherCatalog.resolution(q,-1);}for(int n:counts.values())total+=n;
