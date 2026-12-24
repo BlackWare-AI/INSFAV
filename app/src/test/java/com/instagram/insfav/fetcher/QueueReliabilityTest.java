@@ -58,6 +58,19 @@ public class QueueReliabilityTest {
   assertEquals(Arrays.asList("bad","good","newcomer"),requests);assertEquals(listings,storage.fullListings);
   try(QueueStore q=new QueueStore(c)){assertEquals("SKIPPED_UNAVAILABLE",status(q,"bad"));assertEquals(Integer.valueOf(2),q.counts().get("SUCCESS"));assertEquals(1,q.recordedOutcomes());}
  }
+ @Test(timeout=15000) public void newestMissingImagesAreQueuedAheadOfOlderMissingAndExistingImagesAreExcluded()throws Exception{
+  users=Arrays.asList("oldest_missing","old_existing","middle_missing","recent_existing","newest_missing");
+  byte[] local=ThumbnailCodec.convert(png);
+  Files.write(new File(folder,"old_existing.webp").toPath(),local);
+  Files.write(new File(folder,"recent_existing.webp").toPath(),local);
+  try(QueueStore q=new QueueStore(c)){q.sync(users);}
+  run("missing");
+  assertEquals(Arrays.asList("newest_missing","middle_missing","oldest_missing"),requests);
+  try(QueueStore q=new QueueStore(c)){
+   assertEquals("EXISTING",status(q,"old_existing"));assertEquals("EXISTING",status(q,"recent_existing"));assertTrue(q.eligible().isEmpty());
+  }
+  run("resume");assertEquals(3,requests.size());
+ }
  @Test(timeout=20000) public void bottomFirstStartPauseResumeAndNewJsonAccountKeepSavedFiles()throws Exception{
   users=Arrays.asList("oldest","middle","newest");try(QueueStore q=new QueueStore(c)){q.sync(users);}
   new QueueEngine(c,s->{},()->QueueControl.runProcessed>=1).run("missing",false);
