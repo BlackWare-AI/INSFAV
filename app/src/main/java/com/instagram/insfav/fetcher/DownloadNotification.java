@@ -44,6 +44,10 @@ final class DownloadNotification {
         Progress progress=new Progress(counts,phase,SessionState.prefs(c).getString("blocked",""),held);
         boolean completed=progress.status.startsWith("Completed"),rate=progress.status.equals("Rate Limited"),failed=progress.status.equals("Failed");
         boolean terminal=completed||rate||failed||progress.status.equals("Interrupted")||progress.status.equals("Paused")||progress.status.equals("Authentication Required");
+        boolean keepAwake=KeepAwakeController.enabled(c);
+        boolean keepAfterCompletion=completed&&progress.status.equals("Completed")&&keepAwake;
+        boolean keepForRecovery=keepAwake&&WorkScheduler.enabled(SessionState.prefs(c))
+            &&(rate||progress.status.equals("Paused")||progress.status.equals("Interrupted"));
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         String account=QueueControl.accountLabel();
         String compact=account.isEmpty()||terminal?progress.status+" · Downloaded "+progress.downloaded:account+" · Downloaded "+progress.downloaded;
@@ -57,12 +61,13 @@ final class DownloadNotification {
         if(failed)detail+="\n"+prefs.getString("blocked","Unknown error")+" · Queue and images preserved";
         int icon=rate||progress.status.equals("Authentication Required")||progress.status.equals("Completed with failures")?R.drawable.ic_download_warning:failed?R.drawable.ic_download_error:completed?R.drawable.ic_download_done:R.drawable.ic_download_status;
         Notification.Builder builder=new Notification.Builder(c,"downloads").setSmallIcon(icon).setContentTitle(NotificationText.text(c,"INSFAV Thumbnail Fetcher")).setContentText(NotificationText.text(c,compact))
-            .setStyle(new Notification.BigTextStyle().bigText(NotificationText.text(c,detail))).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!terminal).setAutoCancel(terminal)
+            .setStyle(new Notification.BigTextStyle().bigText(NotificationText.text(c,detail))).setContentIntent(open).setOnlyAlertOnce(true)
+            .setOngoing(!terminal||keepAfterCompletion||keepForRecovery).setAutoCancel(terminal&&!keepAfterCompletion&&!keepForRecovery)
             .setProgress(Math.max(1,progress.total),progress.done,false);
         if(progress.status.equals("Starting")){int total=prefs.getInt("indexTotal",0),processed=prefs.getInt("indexProcessed",0);builder.setProgress(total,processed,total==0).setContentText(NotificationText.text(c,total>0?"STARTING · Indexing "+processed+" / "+total:"STARTING · Loading persistent index"));}
         if(rate&&prefs.getLong("retryAt",0)>System.currentTimeMillis())builder.setWhen(prefs.getLong("retryAt",0)).setUsesChronometer(true).setChronometerCountDown(true);
-        if(KeepAwakeController.enabled(c))builder.setSubText("Keep awake: ON");
-        if(completed&&!KeepAwakeController.enabled(c))builder.setTimeoutAfter(6000);
+        if(keepAwake)builder.setSubText(NotificationText.text(c,"Keep awake: ON"));
+        if(completed&&!keepAfterCompletion)builder.setTimeoutAfter(6000);
         if(!terminal)for(String action:new String[]{"pause","stop"}){
             PendingIntent control=PendingIntent.getBroadcast(c,action.equals("pause")?1:2,new Intent(c,QueueControlReceiver.class).setAction(action),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             builder.addAction(new Notification.Action.Builder(null,NotificationText.text(c,action.equals("pause")?"Pause":"Stop"),control).build());
@@ -82,8 +87,34 @@ final class DownloadNotification {
         }else finish(c);
     }
     static synchronized void publish(Context c,int id,String phase) {
-        if (BulkControl.disabled(c) || !QueueControl.lock.get() || phase.equals("Completed") || phase.startsWith("Finished:") || phase.startsWith("Paused") || phase.startsWith("Stopped") || phase.startsWith("Interrupted") || phase.equals("Rate Limited")) { clear(c); return; }
-
+        if(BulkControl.disabled(c)){
+            KeepAwakeController.setEnabled(c,false,false);
+            clear(c);
+            return;
+        }
+        boolean terminal=phase.equals("Completed")||phase.startsWith("Finished:")||phase.equals("Rate Limited")
+            ||phase.startsWith("Paused")||phase.startsWith("Interrupted")||phase.startsWith("Stopped");
+        if(terminal){
+            Progress progress;
+            try(QueueStore queue=new QueueStore(c)){
+                progress=new Progress(queue.counts(),phase,SessionState.prefs(c).getString("blocked",""),queue.held());
+            }
+            boolean keepAwake=KeepAwakeController.enabled(c);
+            boolean keepCompleted=phase.equals("Completed")&&progress.status.equals("Completed")&&keepAwake;
+            boolean keepRecoverable=keepAwake&&WorkScheduler.enabled(SessionState.prefs(c))
+                &&(phase.equals("Rate Limited")||phase.startsWith("Paused")||phase.startsWith("Interrupted"));
+            if(!keepCompleted&&!keepRecoverable){
+                KeepAwakeController.setEnabled(c,false,false);
+                clear(c);
+                return;
+            }
+            try{c.getSystemService(NotificationManager.class).notify(id,create(c,phase));}catch(RuntimeException ignored){}
+            return;
+        }
+        if(!QueueControl.lock.get()){
+            finish(c);
+            return;
+        }
         long now=android.os.SystemClock.elapsedRealtime();
         if(now-lastAt<1000&&phase.equals(lastPhase))return;
         // Changing between busy/waiting on each account must not flood NotificationManager.
