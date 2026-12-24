@@ -24,7 +24,7 @@ public final class Fetcher {
  private static android.database.ContentObserver catalogObserver;private static String observerTree="";
  private static List<String> lastSynced;private static final AtomicLong lastPublished=new AtomicLong();
  private static Context context;private static Host host;private static final CopyOnWriteArraySet<Listener> listeners=new CopyOnWriteArraySet<>();
- private static final AtomicLong generation=new AtomicLong();private static volatile String viewerToken="";private static volatile byte[] fullBytes;private static volatile String fullMime="image/jpeg";private static CompletableFuture<byte[]> viewing;
+ private static final AtomicLong generation=new AtomicLong();private static volatile String viewerToken="";private static volatile String viewerUser="";private static volatile byte[] fullBytes;private static volatile String fullMime="image/jpeg";private static CompletableFuture<byte[]> viewing;
  public static void initialize(Context c,Host h){context=c.getApplicationContext();host=h;HdThumbnailJobs.recover(context,h);lastSynced=null;ManualRun.reset(SessionState.prefs(context));WorkScheduler.cancel(context);if(!running())DownloadNotification.clear(context);}
  static Host host(){if(host==null)throw new IllegalStateException("FETCHER_NOT_READY");return host;}
  public static void addListener(Listener l){listeners.add(l);}public static void removeListener(Listener l){listeners.remove(l);}
@@ -164,7 +164,8 @@ public final class Fetcher {
  public static String diagnostics()throws IOException{try(ByteArrayOutputStream out=new ByteArrayOutputStream()){new Diagnostics(context).export(out);return out.toString("UTF-8");}}
  public static synchronized String fullMime(String token){return fullMime;}
  public static synchronized byte[] full(String token){return token.equals(viewerToken)&&fullBytes!=null?fullBytes:new byte[0];}
- public static synchronized void closeViewer(){viewerToken="";generation.incrementAndGet();if(viewing!=null){viewing.cancel(false);viewing=null;}if(context!=null)FetchBroker.get(context).cancelViewer();if(fullBytes!=null){Arrays.fill(fullBytes,(byte)0);fullBytes=null;}}
+ public static synchronized byte[] fullForUser(String user){return Identity.normalize(user).equals(viewerUser)&&fullBytes!=null?fullBytes.clone():new byte[0];}
+ public static synchronized void closeViewer(){viewerToken="";viewerUser="";generation.incrementAndGet();if(viewing!=null){viewing.cancel(false);viewing=null;}if(context!=null)FetchBroker.get(context).cancelViewer();if(fullBytes!=null){Arrays.fill(fullBytes,(byte)0);fullBytes=null;}}
  private static String viewFailure(Throwable error) {
     while ((error instanceof java.util.concurrent.CompletionException || error instanceof java.util.concurrent.ExecutionException) && error.getCause() != null) error = error.getCause();
     return error instanceof ProfileProvider.Failure ? ((ProfileProvider.Failure) error).code : "REMOTE_IMAGE_UNAVAILABLE";
@@ -173,7 +174,7 @@ public final class Fetcher {
   public static void view(String name,String token){
     closeViewer();if(!Identity.valid(name)||!token.matches("[a-zA-Z0-9_-]{1,80}"))return;
     if(InstagramSession.manual(context)&&!InstagramSession.configured(context)){for(Listener l:listeners)l.fullFailed(token,"COOKIE_REQUIRED");return;}
-    final long id=generation.get();final Host destination=host();viewerToken=token;
+    final long id=generation.get();final Host destination=host();viewerToken=token;viewerUser=name;
     thumbnailProgress(name,HdThumbnailJobs.busy(destination,name));
     CompletableFuture<byte[]> future=FetchBroker.get(context).submit(name,true);viewing=future;
     future.whenCompleteAsync((bytes,error)->{

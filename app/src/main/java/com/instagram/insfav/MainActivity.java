@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
           try{send("hd-thumbnail-progress",new JSONObject().put("user",user).put("busy",busy));}catch(Exception ignored){}
         }
         public void fullReady(String user,String token,int width,int height){
-          if(FavoriteAccounts.contains(MainActivity.this,user)){byte[] original=Fetcher.full(token);if(original.length>0){byte[] copy=original.clone();try{CompletableFuture.runAsync(()->{try{FavoriteAccounts.archive(MainActivity.this,user,copy);}catch(Exception archiveError){store.log("hd_archive","WRITE_FAILED");send("message","HD archive could not be saved. Check the selected thumbnail folder and its write permission.");}finally{java.util.Arrays.fill(copy,(byte)0);}});}catch(RejectedExecutionException ignored){java.util.Arrays.fill(copy,(byte)0);}}}
+          if(FavoriteAccounts.contains(MainActivity.this,user)){byte[] original=Fetcher.full(token);if(original.length==0)original=Fetcher.fullForUser(user);if(original.length>0){byte[] copy=original.clone();try{CompletableFuture.runAsync(()->{try{FavoriteAccounts.archive(MainActivity.this,user,copy);}catch(Exception archiveError){store.log("hd_archive","WRITE_FAILED");send("message","HD archive could not be saved. Check the selected thumbnail folder and its write permission.");}finally{java.util.Arrays.fill(copy,(byte)0);}});}catch(RejectedExecutionException ignored){java.util.Arrays.fill(copy,(byte)0);}}}
           try{send("remote-full",new JSONObject().put("user",user).put("token",token).put("width",width).put("height",height));}catch(Exception ignored){}
         }
         public void fullFailed(String token,String code){try{send("remote-full-failed",new JSONObject().put("token",token).put("code",code));}catch(Exception ignored){}}
