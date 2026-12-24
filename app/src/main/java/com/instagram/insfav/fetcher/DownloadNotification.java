@@ -80,7 +80,6 @@ final class DownloadNotification {
             &&(rate||progress.status.equals("Paused")||progress.status.equals("Interrupted"));
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         CharSequence account=accountLine(c,progress);
-        String compact=account.toString();
         String detail=account+"\nDownloaded "+progress.downloaded
             +" · Remaining "+progress.pending+"\nExisting "+progress.existing
             +" · Skipped "+progress.skipped+" · Failed "+progress.failed;
@@ -90,7 +89,7 @@ final class DownloadNotification {
         if(progress.status.equals("Paused")&&prefs.getBoolean("userPaused",false))detail+="\nPaused by user; saved progress retained";
         if(failed)detail+="\n"+prefs.getString("blocked","Unknown error")+" · Queue and images preserved";
         int icon=rate||progress.status.equals("Authentication Required")||progress.status.equals("Completed with failures")?R.drawable.ic_download_warning:failed?R.drawable.ic_download_error:completed?R.drawable.ic_download_done:R.drawable.ic_download_status;
-        Notification.Builder builder=new Notification.Builder(c,"downloads").setSmallIcon(icon).setContentTitle(NotificationText.text(c,"INSFAV Thumbnail Fetcher")).setContentText(NotificationText.text(c,compact))
+        Notification.Builder builder=new Notification.Builder(c,"downloads").setSmallIcon(icon).setContentTitle(NotificationText.text(c,"INSFAV Thumbnail Fetcher")).setContentText(account)
             .setStyle(new Notification.BigTextStyle().bigText(NotificationText.text(c,detail))).setContentIntent(open).setOnlyAlertOnce(true)
             .setOngoing(!terminal||keepAfterCompletion||keepForRecovery).setAutoCancel(terminal&&!keepAfterCompletion&&!keepForRecovery)
             .setProgress(100,progress.percent,false);
