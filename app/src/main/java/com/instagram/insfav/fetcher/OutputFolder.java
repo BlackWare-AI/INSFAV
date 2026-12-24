@@ -239,8 +239,8 @@ final class OutputFolder {
             boolean existingValid=valid(filename);
             if(existingValid&&!replace)return lookup(filename);
             if (missingOnly) { files.clear(); files.putAll(children(folder)); if (files.containsKey(filename)) return null; }
-            String nonce=java.util.UUID.randomUUID().toString();String pendingName=".insfav-"+nonce+".part",backupName=".insfav-"+nonce+".bak",archiveName=old==null?"":archiveFilename(filename,nonce);
-            Uri pending=null,old=lookup(filename),backup=null,committed=null;boolean finalVerified=false;
+            String nonce=java.util.UUID.randomUUID().toString();String pendingName=".insfav-"+nonce+".part",backupName=".insfav-"+nonce+".bak";
+            Uri pending=null,old=lookup(filename),backup=null,committed=null;String archiveName=old==null?"":archiveFilename(filename,nonce);boolean finalVerified=false;
 
             if(old!=null&&existingValid){
                 exactName(old,filename);
