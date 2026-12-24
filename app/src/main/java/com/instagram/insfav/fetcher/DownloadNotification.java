@@ -46,7 +46,7 @@ final class DownloadNotification {
         boolean terminal=completed||rate||failed||progress.status.equals("Interrupted")||progress.status.equals("Paused")||progress.status.equals("Authentication Required");
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         String account=QueueControl.accountLabel();
-        String compact=account.isEmpty()?progress.status+" · Downloaded "+progress.downloaded:account;
+        String compact=account.isEmpty()||terminal?progress.status+" · Downloaded "+progress.downloaded:account+" · Downloaded "+progress.downloaded;
         String detail="Downloaded "+progress.downloaded+" · Remaining "+progress.pending
             +"\nExisting "+progress.existing+" · Skipped "+progress.skipped+" · Failed "+progress.failed;
         if(!account.isEmpty())detail=account+"\n"+detail;
