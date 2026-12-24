@@ -15,7 +15,15 @@ public class NotificationLifecycleTest {
   new QueueControlReceiver().onReceive(c,new Intent("keep_awake"));
   assertFalse(KeepAwakeController.enabled(c));
  }
- @Test public void keepAwakeCannotBeRestoredOrEnabledAfterPauseOrDisarm(){\n  SessionState.prefs(c).edit().putBoolean("keepAwake",true).putBoolean("armed",true).putBoolean("userPaused",true).putString("manualRunToken",ManualRun.TOKEN).commit();\n  KeepAwakeController.restore(c);\n  assertFalse(KeepAwakeController.enabled(c));\n  SessionState.prefs(c).edit().putBoolean("armed",false).putBoolean("userPaused",false).putBoolean("background",true).putString("manualRunToken",ManualRun.TOKEN).commit();\n  KeepAwakeController.setEnabled(c,true,false);\n  assertFalse(KeepAwakeController.enabled(c));\n }\n @Test public void accountCompletionShowsInlineCheckWithoutChangingQueueControls(){
+ @Test public void keepAwakeCannotBeRestoredOrEnabledAfterPauseOrDisarm(){
+  SessionState.prefs(c).edit().putBoolean("keepAwake",true).putBoolean("armed",true).putBoolean("userPaused",true).putString("manualRunToken",ManualRun.TOKEN).commit();
+  KeepAwakeController.restore(c);
+  assertFalse(KeepAwakeController.enabled(c));
+  SessionState.prefs(c).edit().putBoolean("armed",false).putBoolean("userPaused",false).putBoolean("background",true).putString("manualRunToken",ManualRun.TOKEN).commit();
+  KeepAwakeController.setEnabled(c,true,false);
+  assertFalse(KeepAwakeController.enabled(c));
+ }
+ @Test public void accountCompletionShowsInlineCheckWithoutChangingQueueControls(){
   QueueControl.accountStarted("active_account");
   Notification active=DownloadNotification.create(c,"Downloading");
   CharSequence activeText=active.extras.getCharSequence(Notification.EXTRA_TEXT);
