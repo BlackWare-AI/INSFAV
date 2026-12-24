@@ -7,7 +7,7 @@ Bring the applicable, merged INSFAV Plus improvements into the original INSFAV a
 Target release: **6.0.0**  
 Target version code: **24** (the current published source is 5.0.0 / 23).
 
-This baseline PR is intentionally draft. It records the migration scope and release target; it does not claim that Plus functionality has already been ported.
+This PR remains intentionally draft. Batches 1–4 have been implemented or audited; the remaining work is final behavioral review and clean CI verification. No merge or release is authorized.
 
 ## Porting rules
 
@@ -46,46 +46,56 @@ Source: Plus PRs #46 and #48, plus relevant earlier Fetcher PRs.
 
 - Current-account progress and clear completion state in notifications.
 - Functional, persisted Keep Awake control.
-- Resume only previously authorized, non-paused queues after process recreation.
-- Keep explicit Pause, Stop, and bulk-fetch disable semantics intact.
-- Preserve INSFAV's current notification actions and service lifecycle unless a tested replacement is required.
+- Restore a partial wake lock only through the explicit Keep Awake preference/notification action.
+- Restore a fresh process token only for a previously armed queue with no user pause or bulk-disable, and with background or Keep Awake explicitly enabled.
+- Pause/Stop disables Keep Awake; bulk-disable remains authoritative.
+- Report the active/last account and its result in the notification.
+- Distinguish a real scheduled-window end from the normal two-minute WorkManager batch yield.
+- Preserve INSFAV's existing Pause/Stop notification actions and service lifecycle; Plus PR #48's notification redesign is not copied.
 
 ### Batch 4 — Performance, inventory, and reliability
 Source: Plus PRs #1, #2, #9, #24, #35, and related tests.
 
-- Review bounded I/O, incremental metadata/indexing, rescan batching, and startup behavior.
-- Port only measurable improvements not already present in INSFAV.
-- Keep thumbnail source bytes and timestamps unchanged.
-- Keep inventory/orphan analysis read-only; never add implicit deletion.
+- Confirmed existing INSFAV equivalents: incremental metadata/index journal, coalesced status tasks, catalog bulk reads, cached search/resolution, bounded thumbnail reads, 256-row scanner batches, and 45-second profile deadlines.
+- Plus #35's background HD conversion/recovery already exists in INSFAV's HdThumbnailJobs path.
+- Plus #9's newest-first missing-account ordering and exclusion of verified local images were ported in Batch 2.
+- Removed the remaining homepage authentication preflight from profile retrieval. Actual per-profile login/challenge/access-wall/rate-limit responses still follow existing security policies.
+- Cancellation poisons the active provider so Resume uses a fresh provider instance.
+- No duplicate copies of optimizations already present in INSFAV.
 
 ### Batch 5 — Session, HD, and interaction compatibility
 Source: Plus PRs #10, #21, #23, #25, #26, #30, #31, #34, #37–#40.
 
-- Compare session persistence, cookie handling, HD fallback/reuse, and text-selection behavior.
-- INSFAV already documents persistent WebView sessions, manual cookies, HD viewing without a local thumbnail, verified HD reuse, and app-specific update/recovery controls. These areas must be diff-audited before any changes; do not duplicate existing functionality or weaken security boundaries.
+- Audited persistent WebView sessions, manual/Netscape cookie handling, HD viewing without a local thumbnail, verified HD reuse, saved-cookie refresh, security-wall handling, and app-specific update/recovery controls.
+- The corresponding implementations are already present in INSFAV; no broad replacement was needed.
+- Preserve the existing cookie/security boundaries; do not weaken them to imitate Plus internals.
 
 ### Batch 6 — UI and settings refinements
 Source: Plus PRs #3–#8 and #41–#43.
 
-- Compare list/matrix, folder matrix, scroll controls, selector dialogs, focus restoration, and accessibility.
-- INSFAV already has independent folder matrix settings and list/avatar matrix modes. Port only confirmed gaps and preserve the current INSFAV layout and language behavior.
+- Audited folder matrix modes, archive round-trip metadata, focus restoration, text-selection handling, list/avatar matrix modes, and current AMOLED layout.
+- The relevant behavior is already present in INSFAV. Plus-only layout/selector/notification redesign is intentionally excluded where it would replace established INSFAV behavior.
 
 ## Explicit exclusions
 
 - Plus application ID, app name, logo, launcher artwork, package-specific strings, signing certificate, signing secrets, and release publication scripts.
 - Plus-only build numbers, workflow defaults, release records, and CI publication triggers.
-- Unmerged Plus PRs and changes that only repair Plus release automation.
+- Unmerged Plus PRs (#29 and #58) and changes that only repair Plus release automation.
 - Any broad source-file replacement that has not been proven behavior-preserving.
 
 ## Review checklist
 
-- [ ] Every merged Plus PR in scope mapped to an INSFAV equivalent or an explicit exclusion.
-- [ ] Each porting batch reviewed against the original Plus diff and current INSFAV source.
-- [ ] No Plus package/signing/release identity copied.
-- [ ] JSON backward compatibility and favorite round-trip verified.
-- [ ] SAF archive writes verified byte-for-byte, including interruption/retry cases.
-- [ ] Matrix tap, hold, touch cancellation, scroll, and heart layering tested.
-- [ ] Thumbnail archive recovery and legacy journal compatibility tested.
-- [ ] Fetcher pause/stop/disable/restart behavior tested.
-- [ ] Full web, Android, lint, build, and emulator gates pass.
+- [x] Merged Plus PRs in scope mapped to an INSFAV equivalent, completed port, or explicit exclusion.
+- [x] Batches 1 and 2 implemented with byte-level archive, queue-order and journal recovery tests.
+- [x] Batch 3 lifecycle, notification, Keep Awake, authorized restart and worker-yield changes implemented with regression tests.
+- [x] Batch 4 performance/reliability audit completed; homepage preflight gap ported.
+- [x] Batch 5 session/HD/security behavior audited; existing INSFAV implementations retained.
+- [x] Batch 6 UI/settings behavior audited; current INSFAV design retained.
+- [x] No Plus package/signing/release identity copied.
+- [ ] Full current-head web, Android, lint, build, and emulator gates pass.
 - [ ] Final diff reviewed before merge; no automatic merge or release.
+
+### Current verification notes
+- The previous full Gradle run found two notification test failures; test isolation and compact notification formatting were corrected.
+- The next session run found three outdated homepage-preflight expectations and one stale integrated queue-order expectation; tests were updated to validate direct profile dispatch and real per-profile security responses.
+- The Android verification run's baseline native-image benchmark could not download a Robolectric native artifact. This is a CI/network issue before the current app build, not a source assertion; rerun after the artifact endpoint is reachable.
