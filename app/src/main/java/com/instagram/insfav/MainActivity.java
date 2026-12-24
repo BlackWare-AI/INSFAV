@@ -12,6 +12,7 @@ import android.webkit.*;
 import android.widget.FrameLayout;
 import org.json.*;
 import com.instagram.insfav.fetcher.Fetcher;
+import com.instagram.insfav.fetcher.FavoriteAccounts;
 import com.instagram.insfav.fetcher.SettingsBackupUi;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -46,7 +47,10 @@ public final class MainActivity extends Activity {
         public void thumbnailProgress(String user,boolean busy) {
           try{send("hd-thumbnail-progress",new JSONObject().put("user",user).put("busy",busy));}catch(Exception ignored){}
         }
-        public void fullReady(String user,String token,int width,int height){try{send("remote-full",new JSONObject().put("user",user).put("token",token).put("width",width).put("height",height));}catch(Exception ignored){}}
+        public void fullReady(String user,String token,int width,int height){
+          if(FavoriteAccounts.contains(MainActivity.this,user)){byte[] original=Fetcher.full(token);if(original.length>0){byte[] copy=original.clone();try{CompletableFuture.runAsync(()->{try{FavoriteAccounts.archive(MainActivity.this,user,copy);}catch(Exception archiveError){store.log("hd_archive","WRITE_FAILED");send("message","HD archive could not be saved. Check the selected thumbnail folder and its write permission.");}finally{java.util.Arrays.fill(copy,(byte)0);}});}catch(RejectedExecutionException ignored){java.util.Arrays.fill(copy,(byte)0);}}}
+          try{send("remote-full",new JSONObject().put("user",user).put("token",token).put("width",width).put("height",height));}catch(Exception ignored){}
+        }
         public void fullFailed(String token,String code){try{send("remote-full-failed",new JSONObject().put("token",token).put("code",code));}catch(Exception ignored){}}
     };
     @Override public void onCreate(Bundle state) {
@@ -184,7 +188,7 @@ public final class MainActivity extends Activity {
                     switch (command) {
                         case "bootstrap": {
                             images.checkAccess(); JSONObject result = imageSnapshot(true);
-                            result.put("uiPreferences",UiPreferences.read(MainActivity.this)).put("raw", store.original()).put("app", appInfo()).put("stats", new JSONObject().put("usage", incrementUsage()).put("load", getPreferences(0).getInt("load", 0)).put("clear", getPreferences(0).getInt("clear", 0)));
+                            result.put("uiPreferences",UiPreferences.read(MainActivity.this)).put("raw", store.original()).put("favoriteUsers",new JSONArray(FavoriteAccounts.list(MainActivity.this))).put("app", appInfo()).put("stats", new JSONObject().put("usage", incrementUsage()).put("load", getPreferences(0).getInt("load", 0)).put("clear", getPreferences(0).getInt("clear", 0)));
                             send("bootstrap", result); break;
                         }
                         case "main-scroll-controls": {boolean visible=input.optBoolean("visible");runOnUiThread(()->{if(web!=null)web.setVerticalScrollBarEnabled(!visible);});break;}
@@ -225,6 +229,8 @@ public final class MainActivity extends Activity {
                         case "fetcher-logs": export(Fetcher.diagnostics(),"INSFAV-fetcher-diagnostics.txt","text/plain");break;
                         case "view-remote": Fetcher.view(Store.normalize(input.getString("user")),input.getString("token"));break;
                         case "view-closed": Fetcher.closeViewer();break;
+                        case "favorite-set": {String user=Store.normalize(input.getString("user"));boolean favorite=FavoriteAccounts.set(MainActivity.this,user,input.optBoolean("favorite"));send("favorites",new JSONObject().put("users",new JSONArray(FavoriteAccounts.list(MainActivity.this))).put("user",user).put("favorite",favorite));if(favorite){String token=input.optString("token");byte[] original=Fetcher.full(token);if(original.length>0){byte[] copy=original.clone();try{CompletableFuture.runAsync(()->{try{FavoriteAccounts.archive(MainActivity.this,user,copy);}catch(Exception e){store.log("hd_archive","WRITE_FAILED");send("message","HD archive could not be saved. Check the selected thumbnail folder and its write permission.");}finally{java.util.Arrays.fill(copy,(byte)0);}});}catch(RejectedExecutionException ignored){java.util.Arrays.fill(copy,(byte)0);}}}break;}
+                        case "favorite-add-matrix": {String user=Store.normalize(input.getString("user"));FavoriteAccounts.set(MainActivity.this,user,true);send("favorites",new JSONObject().put("users",new JSONArray(FavoriteAccounts.list(MainActivity.this))).put("user",user).put("favorite",true));Fetcher.view(user,"fav"+Long.toString(System.nanoTime(),36));break;}
                         case "select-folder": selectFolder(); break;
                         case "rescan": if(Fetcher.running())throw new IOException("Pause the fetcher before rescanning.");
                             startScan(false);break;
@@ -235,7 +241,7 @@ public final class MainActivity extends Activity {
                             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
                             intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"}); startActivityForResult(intent, IMPORT);
                         }); break;
-                        case "export": if (store.original().isEmpty()) throw new IOException("No collections to export"); export(store.original(), "INSFAV-backup.json", "application/json"); break;
+                        case "export": if(store.original().isEmpty()&&FavoriteAccounts.list(MainActivity.this).isEmpty())throw new IOException("No collections or favorites to export"); export(FavoriteAccounts.withExportedFavorites(MainActivity.this,store.original()),"INSFAV-backup.json","application/json"); break;
                         case "settings-export": settingsBackup.start(true); break;
                         case "settings-import": settingsBackup.start(false); break;
                         case "logs": {
@@ -314,8 +320,8 @@ public final class MainActivity extends Activity {
                         raw = output.toString("UTF-8");
                     }
                     if(Fetcher.running()||images.scanning()||scanPending.get())throw new IOException("Pause the fetcher and wait for scans before importing collections.");
-                    store.importDocument(raw); getPreferences(0).edit().putInt("load", getPreferences(0).getInt("load", 0) + 1).apply();
-                    JSONObject snapshot = imageSnapshot(true); snapshot.put("raw", raw); send("imported", snapshot);
+                    store.importDocument(raw); FavoriteAccounts.importFavorites(MainActivity.this,raw); getPreferences(0).edit().putInt("load", getPreferences(0).getInt("load", 0) + 1).apply();
+                    JSONObject snapshot = imageSnapshot(true); snapshot.put("raw", raw).put("favoriteUsers",new JSONArray(FavoriteAccounts.list(MainActivity.this))); send("imported", snapshot);
                 } else if (request == EXPORT && pendingExport != null) {
                     try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {if (output == null) throw new IOException("Destination cannot be opened"); output.write(pendingExport.getBytes(StandardCharsets.UTF_8));}
                     pendingExport = null; store.log("export", "success"); send("message", "Export complete.");
