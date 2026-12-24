@@ -28,7 +28,7 @@ final class QueueEngine {
  void run(String action,boolean bounded){
     if (BulkControl.disabled(context)) return;
   long started=System.currentTimeMillis(),generation=settings.getLong("datasetGeneration",0);int finished=0,cached=0;FetchBroker broker=FetchBroker.get(context);Map<String,CompletableFuture<byte[]>> flights=new LinkedHashMap<>();boolean scheduleEnded=false,yieldReached=false;
-  QueueControl.completedPerMinute=0;QueueControl.runProcessed=0;QueueControl.lastResult="";QueueControl.etaSeconds=-1;
+  QueueControl.resetAccountActivity();QueueControl.completedPerMinute=0;QueueControl.runProcessed=0;QueueControl.lastResult="";QueueControl.etaSeconds=-1;
   settings.edit().putLong("startedAt",started).apply();broker.beginBatch();
   try(QueueStore queue=new QueueStore(context)){
    state("Starting — Loading persistent index");queue.recoverInterrupted();
