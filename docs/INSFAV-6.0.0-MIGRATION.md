@@ -92,10 +92,15 @@ Source: Plus PRs #3–#8 and #41–#43.
 - [x] Batch 5 session/HD/security behavior audited; existing INSFAV implementations retained.
 - [x] Batch 6 UI/settings behavior audited; current INSFAV design retained.
 - [x] No Plus package/signing/release identity copied.
-- [ ] Full current-head web, Android, lint, build, and emulator gates pass.
+- [x] Current-head web, Android, lint, debug/release build, browser, and Android 14 emulator gates pass.
 - [ ] Final diff reviewed before merge; no automatic merge or release.
 
 ### Current verification notes
-- The first browser regression run exposed an outdated bottom-navigation assertion after the favorites search control was added. The control now uses its own search-control class; the information button remains the only navigation button.
-- A later Gradle compile run caught a duplicate notification-state declaration; it was fixed. Notification tests now cover persistent completion and the inline account-completion icon.
-- A previous run also received Maven Central HTTP 429 while resolving a Robolectric artifact. The current full Android and session-durability workflows are being rerun; their results are not yet final.
+- Current PR head `596025a884440f88bc558f96f09283e73989b51d`: Android verification run **51621276233** and Instagram session verification run **51621276248** both completed successfully.
+- Android verification passed web bundle consistency, core JavaScript tests, native benchmarks, 15,000-file rescan comparison, debug/release builds, lint, unit tests, Android test APK assembly, and browser regressions.
+- Browser results: 147 UI, 61 scroll/AMOLED, and 70 matrix/language checks passed. The bottom-navigation diagnostic confirms the information button remains the only `.nav-btn`; favorites filtering is a separate control.
+- Android 14 (API 34) emulator pool gates passed for matrix, UI polish, scroll controls, rescan, foreground launch and crash checks. Emulator instrumentation summary: 375 tests, 0 failures, 0 errors, 0 skipped.
+- Device rescan: 15,000 synthetic files, 72.0 s cold / 5.8 s warm, 15,000 warm entries reused, zero warm image opens, zero source writes, and source bytes/timestamps unchanged.
+- Instagram session durability passed across process loss, app update and reboot.
+- Physical-device interaction feel and a live Instagram account were not exercised by CI; retain these as final manual checks.
+- Earlier transient Maven Central HTTP 429 and stale browser assertion failures are no longer present in the current-head successful runs.
