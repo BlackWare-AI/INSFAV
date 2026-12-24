@@ -6,6 +6,15 @@ public class NotificationLifecycleTest {
  @Before public void setup(){c=RuntimeEnvironment.getApplication();c.deleteDatabase("fetcher-queue.db");SessionState.prefs(c).edit().clear().commit();}
  @Test public void completedNotificationExpiresButFatalErrorRemains(){Notification done=DownloadNotification.create(c,"Completed");assertEquals(6000,done.getTimeoutAfter());SessionState.prefs(c).edit().putString("blocked","PROCESSING_ERROR").commit();Notification failed=DownloadNotification.create(c,"Paused: processing error");assertEquals(0,failed.getTimeoutAfter());assertTrue(failed.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Failed"));}
  @Test public void realRateLimitCarriesCooldownAndDoesNotLookLikeUserPause(){SessionState.prefs(c).edit().putString("blocked","RATE_LIMITED").putInt("blockedHttp",429).putLong("retryAt",System.currentTimeMillis()+60000).putBoolean("background",true).putString("manualRunToken",ManualRun.TOKEN).putBoolean("armed",true).putBoolean("userPaused",false).commit();Notification rate=DownloadNotification.create(c,"Rate Limited");assertTrue(rate.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("HTTP 429"));assertTrue(rate.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("Automatic resume"));assertEquals(0,rate.getTimeoutAfter());assertTrue(WorkScheduler.enabled(SessionState.prefs(c)));}
+ @Test public void keepAwakeNotificationActionIsAvailableAndCanBeDisabled(){
+  Notification idle=DownloadNotification.create(c,"Downloading");
+  assertNotNull(idle.actions);assertTrue(idle.actions.length>=1);
+  SessionState.prefs(c).edit().putBoolean("keepAwake",true).commit();
+  Notification active=DownloadNotification.create(c,"Downloading");
+  assertEquals("Keep awake: ON",active.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString());
+  new QueueControlReceiver().onReceive(c,new Intent("keep_awake"));
+  assertFalse(KeepAwakeController.enabled(c));
+ }
  @Test public void savedTimeoutsFinishClearlyWithoutDebugCountersOrPermanentWaiting(){
   try(QueueStore q=new QueueStore(c)){q.sync(java.util.Arrays.asList("done","later"));q.mark("done","SUCCESS","VALID_WEBP");q.attempted("later");q.mark("later","RETRY_LATER","WEBVIEW_TIMEOUT");}
   Notification n=DownloadNotification.create(c,"Finished: previous failures saved; use Retry to try again");
