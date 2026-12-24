@@ -46,9 +46,10 @@ final class DownloadNotification {
         boolean terminal=completed||rate||failed||progress.status.equals("Interrupted")||progress.status.equals("Paused")||progress.status.equals("Authentication Required");
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         String account=QueueControl.accountLabel();
-        String compact=(account.isEmpty()?progress.status+" · Downloaded "+progress.downloaded:account+" · Downloaded "+progress.downloaded);
+        String compact=account.isEmpty()?progress.status+" · Downloaded "+progress.downloaded:account;
         String detail="Downloaded "+progress.downloaded+" · Remaining "+progress.pending
             +"\nExisting "+progress.existing+" · Skipped "+progress.skipped+" · Failed "+progress.failed;
+        if(!account.isEmpty())detail=account+"\n"+detail;
         if(progress.held>0)detail+="\n"+progress.held+" saved for manual Retry";
         android.content.SharedPreferences prefs=SessionState.prefs(c);
         if(rate){long until=prefs.getLong("retryAt",0);detail+="\n"+(prefs.getInt("blockedHttp",0)==429?"HTTP 429":"Instagram rate-limit page")+(until>0?" · Cooldown until "+new java.text.SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(new Date(until)):" · Cooldown duration unknown")+"\n"+(WorkScheduler.enabled(prefs)?"Automatic resume scheduled within working hours; Android may defer":"Resume manually after cooldown");}
