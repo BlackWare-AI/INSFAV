@@ -18,6 +18,11 @@ final class KeepAwakeController {
         SharedPreferences prefs = SessionState.prefs(context);
         if (prefs.getBoolean(PREF, false) && WorkScheduler.enabled(prefs)) {
             acquire(context);
+        } else if (prefs.getBoolean(PREF, false)
+                && !BulkControl.disabled(context)
+                && "Completed".equals(prefs.getString("state", ""))) {
+            // Keep the completed notification actionable, but never hold a wake lock after work ends.
+            release();
         } else {
             prefs.edit().putBoolean(PREF, false).commit();
             release();
