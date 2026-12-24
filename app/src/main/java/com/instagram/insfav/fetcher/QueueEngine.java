@@ -27,7 +27,7 @@ final class QueueEngine {
  }
  void run(String action,boolean bounded){
     if (BulkControl.disabled(context)) return;
-  long started=System.currentTimeMillis(),generation=settings.getLong("datasetGeneration",0);int finished=0,cached=0;FetchBroker broker=FetchBroker.get(context);Map<String,CompletableFuture<byte[]>> flights=new LinkedHashMap<>();boolean hoursEnded=false;
+  long started=System.currentTimeMillis(),generation=settings.getLong("datasetGeneration",0);int finished=0,cached=0;FetchBroker broker=FetchBroker.get(context);Map<String,CompletableFuture<byte[]>> flights=new LinkedHashMap<>();boolean scheduleEnded=false,yieldReached=false;
   QueueControl.completedPerMinute=0;QueueControl.runProcessed=0;QueueControl.lastResult="";QueueControl.etaSeconds=-1;
   settings.edit().putLong("startedAt",started).apply();broker.beginBatch();
   try(QueueStore queue=new QueueStore(context)){
@@ -43,16 +43,16 @@ final class QueueEngine {
    while(!interrupted()){long observed=completions.get();
     if(generation!=settings.getLong("datasetGeneration",0)){state("Paused: collections or folder changed");return;}
     if(!settings.getString("blocked","").isEmpty()){for(String user:flights.keySet())queue.mark(user,"RETRY_LATER",settings.getString("blocked",""));state("RATE_LIMITED".equals(settings.getString("blocked",""))?"Rate Limited":SessionState.pausedText(settings.getString("blocked","")));return;}
-    if(!RunPolicy.read(settings).contains(ZonedDateTime.now()))hoursEnded=true;
-    if(bounded&&System.currentTimeMillis()-started>=120000)hoursEnded=true;
-    while(!hoursEnded&&!targets.isEmpty()&&flights.size()<broker.capacity()&&!interrupted()){
-     if(!RunPolicy.read(settings).contains(ZonedDateTime.now())){hoursEnded=true;break;}
+    if(!RunPolicy.read(settings).contains(ZonedDateTime.now()))scheduleEnded=true;
+    if(bounded&&System.currentTimeMillis()-started>=120000)yieldReached=true;
+    while(!scheduleEnded&&!yieldReached&&!targets.isEmpty()&&flights.size()<broker.capacity()&&!interrupted()){
+     if(!RunPolicy.read(settings).contains(ZonedDateTime.now())){scheduleEnded=true;break;}
      String user=targets.remove();String filename=Identity.outputFilename(user);boolean validOutput=output.valid(filename);
      if(validOutput){queue.mark(user,"EXISTING","LOCAL_IMAGE");state("Checking existing thumbnails");if(bounded&&++cached>=128&&flights.isEmpty())return;continue;}
      if(!queue.claim(user))continue;QueueControl.current=user;CompletableFuture<byte[]> future=broker.submit(user,false);flights.put(user,future);future.whenComplete((bytes,error)->wakeup());state("Downloading");
     }
     if(flights.isEmpty()){
-     if(hoursEnded){state("Paused — Outside Schedule");return;}
+     if(scheduleEnded){state("Paused — Outside Schedule");return;}if(yieldReached){state("Waiting — Background batch yielded; next run scheduled");return;}
      if(targets.isEmpty()){targets.addAll(queue.eligible());if(targets.isEmpty()){ManualRun.finish(settings);if(queue.counts().getOrDefault("RETRY_LATER",0)>0){state("Finished: previous failures saved; use Retry to try again");return;}settings.edit().putBoolean("armed",false).commit();state("Completed");return;}}
      continue;
     }
@@ -63,7 +63,7 @@ final class QueueEngine {
       if(generation!=settings.getLong("datasetGeneration",0)){state("Paused: data changed");return;}
       committing=true;android.net.Uri uri=output.commit(Identity.outputFilename(user),thumbnail,false);Fetcher.host().imageWritten(user,uri,settings.getString("tree",""));queue.mark(user,output.lastWriteCreated?"SUCCESS":"EXISTING","VALID_WEBP");QueueControl.lastResult=output.lastWriteCreated?"SUCCESS":"EXISTING";accountStatus=output.lastWriteCreated?"Downloaded":"Existing";new Diagnostics(context).log("PROFILE","SUCCESS",0);
      }catch(ExecutionException e){Throwable cause=e.getCause();ProfileProvider.Failure error=cause instanceof ProfileProvider.Failure?(ProfileProvider.Failure)cause:new ProfileProvider.Failure("PROFILE_PROCESSING_ERROR");QueueControl.lastResult=error.code;
-      if(error.code.equals("OUTSIDE_WORKING_HOURS")){hoursEnded=true;accountStatus="Waiting";}
+      if(error.code.equals("OUTSIDE_WORKING_HOURS")){scheduleEnded=true;accountStatus="Waiting";}
       else if(FailurePolicy.sessionTransient(error)){accountStatus="Retry later";queue.mark(user,"RETRY_LATER",error.code);state("Waiting: session verification retry");return;}
       else if(FailurePolicy.pause(error)){accountStatus="Paused";queue.mark(user,"RETRY_LATER",error.code);state(error.code.equals("RATE_LIMITED")?"Rate Limited":SessionState.pausedText(error.code));return;}
       else if(FailurePolicy.unavailable(error)){accountStatus="Unavailable";queue.mark(user,"SKIPPED_UNAVAILABLE",error.code);}
