@@ -14,7 +14,9 @@ INSFAV 6.0.0 is the final planned release of the original INSFAV application. Th
 2. Install the latest [INSFAV Plus release](https://github.com/BlackWare-AI/INSFAV-Plus/releases/latest).
 3. In Plus, open **Settings → Data & Diagnostics → Import JSON** and select the backup.
 4. Select the same `.thumbnails` folder again in Plus. Android folder grants are app-specific.
-5. Sign in to Instagram again in Plus. Instagram sessions and cookies are app-specific and are not transferred by the collection JSON.
+5. Sign in to Instagram again in Plus. Instagram sessions and cookies are app-specific and are not transferred by the collection JSON. Other app settings also need to be configured again.
+
+Do not uninstall INSFAV until you have confirmed the collections and favorites in Plus.
 
 The original `.thumbnails` folder and its image files are not deleted by this process. Keep the INSFAV installation and its data until the imported collections and favorites have been checked in Plus.
 

@@ -19,7 +19,7 @@ INSFAV, InstaPro’dan dışa aktarılmış Instagram Favoriler koleksiyonların
 2. [INSFAV Plus'ın son sürümünü](https://github.com/BlackWare-AI/INSFAV-Plus/releases/latest) yükleyin. Plus içinde **Ayarlar → Veri ve Tanılama → JSON İçe Aktar** ile yedeği seçin.
 3. Plus içinde aynı `.thumbnails` klasörünü yeniden seçin ve Instagram hesabınıza tekrar giriş yapın. Klasör izni ve oturum her uygulama için ayrıdır.
 
-Yerel görsel dosyaları ve mevcut INSFAV verileri silinmez. Plus'a geçiş tamamlanana kadar INSFAV kullanılabilir.
+JSON yedeği koleksiyonları ve favori kullanıcı adlarını taşır; uygulama ayarları ve Instagram oturumu aktarılmaz. Plus içinde klasör iznini yeniden verin, ayarları yapın ve Instagram'a tekrar giriş yapın. Plus'taki aktarımı doğrulamadan INSFAV'ı kaldırmayın. Yerel görsel dosyaları ve mevcut INSFAV verileri silinmez; Plus'a geçiş tamamlanana kadar INSFAV kullanılabilir.
 
 ## Neler yapabilir?
 

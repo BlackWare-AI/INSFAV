@@ -19,7 +19,7 @@ test('migration banner source files exactly match packaged WebView assets', () =
 });
 test('Turkish and English guidance covers the full optional migration path', () => {
   const script = read('web/migration-banner.js');
-  for (const phrase of ['Export Original JSON','Import JSON','.thumbnails','sign in to Instagram','Özgün JSON Dışa Aktar','JSON İçe Aktar','favori kullanıcı adlarını','zorunlu geçiş veya otomatik kaldırma yoktur','no forced switch or automatic uninstall'])
+  for (const phrase of ['Export Original JSON','Import JSON','.thumbnails','sign in to Instagram','Özgün JSON Dışa Aktar','JSON İçe Aktar','favori kullanıcı adlarını','uygulama ayarları ve Instagram oturumu aktarılmaz','zorunlu geçiş veya otomatik kaldırma yoktur','no forced switch or automatic uninstall','app settings and the Instagram session are not transferred','do not uninstall INSFAV until you have verified the import'])
     assert.ok(script.includes(phrase), 'Missing migration guidance: ' + phrase);
 });
 test('Plus download action uses a fixed official URL and a fixed native bridge command', () => {
