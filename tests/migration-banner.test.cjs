@@ -22,6 +22,7 @@ test('migration banner does not inflate list overflow measurements', () => {
   const script = read('web/migration-banner.js');
   assert.ok(css.includes('position:fixed;z-index:9;top:10px;left:50%;transform:translateX(-50%)'));
   assert.ok(css.includes('width:calc(100% - 30px);max-width:570px'));
+  assert.ok(css.includes('margin:2px 0 14px'), 'banner reserves a compact gap without creating a short-list overflow');
   assert.ok(script.includes('app.style.paddingTop = (10 + top + banner.offsetHeight + bottom)'));
   assert.ok(script.includes("new ResizeObserver(layoutBanner).observe(banner)"));
 });

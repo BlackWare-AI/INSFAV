@@ -178,7 +178,7 @@ const mainScroll=(()=>{
  function update(){
   const root=document.scrollingElement,viewport=document.documentElement.clientHeight,right=document.documentElement.getBoundingClientRect().right,height=document.querySelector('.bottom-nav').getBoundingClientRect().top-110;
   metrics=C.scrollMetrics(root.scrollHeight,viewport,Math.max(0,height),root.scrollTop);
-  const visible=expanded&&available()&&metrics.max>24&&height>=48;
+  const visible=expanded&&available()&&metrics.max>0&&height>=48;
   if(nativePaintHidden!==visible){nativePaintHidden=visible;request('main-scroll-controls',{visible});}if(visible&&controls.hidden)wake();controls.hidden=!visible;document.documentElement.classList.toggle('main-scroll-visible',visible);
   if(!visible){cancel();return;}
   controls.style.left=(right-30)+'px';track.style.height=height+'px';thumb.style.height=metrics.thumb+'px';thumb.style.transform='translateY('+metrics.offset+'px)';
