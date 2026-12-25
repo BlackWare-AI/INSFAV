@@ -51,3 +51,31 @@ test('migration banner is informational and does not block the app', () => {
   assert.ok(!script.includes('clearData'));
   assert.ok(script.includes('INSFAV 6.0.0 remains usable'));
 });
+
+test('migration banner supports session close and a persistent do-not-show-again choice', () => {
+  const html = read('app/src/main/assets/index.html');
+  const script = read('web/migration-banner.js');
+  const java = read('app/src/main/java/com/instagram/insfav/MainActivity.java');
+  assert.ok(html.includes('id="migration-close"'));
+  assert.ok(html.includes('id="migration-hide-forever"'));
+  assert.ok(script.includes("command: 'migration-banner-dismiss-session'"));
+  assert.ok(script.includes("command: 'migration-banner-never'"));
+  assert.ok(script.includes("command: 'migration-banner-state'"));
+  assert.ok(script.includes("localStorage.setItem(STORAGE_KEY, '1')"));
+  assert.ok(java.includes('private static volatile boolean migrationBannerDismissedForProcess'));
+  assert.ok(java.includes('getPreferences(0).getBoolean("migration_banner_never_show",false)'));
+  assert.ok(java.includes('putBoolean("migration_banner_never_show",true)'));
+  assert.ok(java.includes('case "migration-banner-dismiss-session"'));
+  assert.ok(java.includes('case "migration-banner-never"'));
+  assert.ok(script.includes('sessionDismissed = sessionDismissed || data.sessionDismissed === true'));
+  assert.ok(script.includes("if (banner.hidden)"));
+  assert.ok(java.includes('"clear-data":'));
+  assert.ok(!java.slice(java.indexOf('case "clear-data":'), java.indexOf('case "migration-banner-state":')).includes('migration_banner_never_show'));
+});
+test('dismiss controls have translated accessible labels', () => {
+  const script = read('web/migration-banner.js');
+  assert.ok(script.includes("closeLabel: 'Close migration banner'"));
+  assert.ok(script.includes("closeLabel: 'Geçiş banner'ını kapat'"));
+  assert.ok(script.includes("never: 'BİR DAHA GÖSTERME'"));
+  assert.ok(script.includes('DON\'T SHOW AGAIN'));
+});

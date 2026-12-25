@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 
 public final class MainActivity extends Activity {
+    private static volatile boolean migrationBannerDismissedForProcess;
     private long lastImageRevision;
     private String lastImageScope = "";
     private JSONObject imageSnapshot(boolean full) throws Exception {
@@ -183,7 +184,7 @@ public final class MainActivity extends Activity {
             try {statusTasks.request(raw,() -> {
                 try {
                     JSONObject input = new JSONObject(raw); String command = input.getString("command");
-                    if(com.instagram.insfav.updates.UpdateBackup.busy()&&!java.util.Arrays.asList("bootstrap","status","updates-status","fetcher-status","main-scroll-controls").contains(command)){send("error","Backup in progress. Wait before changing app data.");return;}
+                    if(com.instagram.insfav.updates.UpdateBackup.busy()&&!java.util.Arrays.asList("bootstrap","status","updates-status","fetcher-status","main-scroll-controls","migration-banner-state","migration-banner-dismiss-session","migration-banner-never").contains(command)){send("error","Backup in progress. Wait before changing app data.");return;}
                     if(updates != null && updates.command(command,input)) return;
                     switch (command) {
                         case "bootstrap": {
@@ -251,6 +252,9 @@ public final class MainActivity extends Activity {
                         }
                         case "frontend-error": store.log("web_error", input.optString("code", "script")); break;
                         case "clear-data": if(images.scanning()||scanPending.get())throw new IOException("Wait for the scan to finish.");if(Fetcher.running())throw new IOException("Pause the fetcher before clearing collections.");store.clearDocument(); getPreferences(0).edit().putInt("clear", getPreferences(0).getInt("clear", 0) + 1).apply(); send("cleared", ""); break;
+                        case "migration-banner-state": send("migration-banner-state",new JSONObject().put("neverShow",getPreferences(0).getBoolean("migration_banner_never_show",false)).put("sessionDismissed",migrationBannerDismissedForProcess));break;
+                        case "migration-banner-dismiss-session": migrationBannerDismissedForProcess=true;send("migration-banner-state",new JSONObject().put("neverShow",getPreferences(0).getBoolean("migration_banner_never_show",false)).put("sessionDismissed",true));break;
+                        case "migration-banner-never": getPreferences(0).edit().putBoolean("migration_banner_never_show",true).apply();migrationBannerDismissedForProcess=true;send("migration-banner-state",new JSONObject().put("neverShow",true).put("sessionDismissed",true));break;
                         case "migration-open-plus": runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/BlackWare-AI/INSFAV-Plus/releases/latest"))); } catch (ActivityNotFoundException missing) { send("error", "Unable to open the INSFAV Plus download page."); } }); break;
                         case "open": openInstagram(input.getString("user")); break;
                         default: throw new IOException("Unsupported operation");
