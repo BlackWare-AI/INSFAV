@@ -11,6 +11,16 @@ INSFAV, InstaPro’dan dışa aktarılmış Instagram Favoriler koleksiyonların
 3. Çevrimiçi HD görüntüleme için Ayarlar → Thumbnail Fetcher → Instagram bölümünden giriş yapın. İki aşamalı doğrulama ve güvenlik kontrollerini görünür giriş sayfasında kendiniz tamamlayın.
 4. Toplu thumbnail indirmek isterseniz klasöre yazma izni verin ve **Eksikleri Başlat** veya **Devam Et** seçin. Uygulamayı açmak kendi başına toplu indirmeyi başlatmaz.
 
+## Son sürüm ve INSFAV Plus'a geçiş
+
+**INSFAV 6.0.0 son INSFAV sürümüdür.** Yeni geliştirmeler ve güncellemeler INSFAV Plus üzerinden devam edecektir. INSFAV 6.0.0 kullanılmaya devam edebilir; uygulama kendisini kaldırmaz ve geçiş zorunlu değildir.
+
+1. INSFAV'da **Ayarlar → Veri ve Tanılama → Özgün JSON Dışa Aktar** yoluyla yedek oluşturun. 6.0.0 favori kullanıcı adlarını da JSON yedeğine ekler.
+2. [INSFAV Plus'ın son sürümünü](https://github.com/BlackWare-AI/INSFAV-Plus/releases/latest) yükleyin. Plus içinde **Ayarlar → Veri ve Tanılama → JSON İçe Aktar** ile yedeği seçin.
+3. Plus içinde aynı `.thumbnails` klasörünü yeniden seçin ve Instagram hesabınıza tekrar giriş yapın. Klasör izni ve oturum her uygulama için ayrıdır.
+
+Yerel görsel dosyaları ve mevcut INSFAV verileri silinmez. Plus'a geçiş tamamlanana kadar INSFAV kullanılabilir.
+
 ## Neler yapabilir?
 
 - Koleksiyonları, hesapları ve koleksiyon üyeliklerini gösterir; arama ve liste / 2–5 sütunlu matris görünümü sunar.

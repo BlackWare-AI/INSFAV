@@ -251,6 +251,7 @@ public final class MainActivity extends Activity {
                         }
                         case "frontend-error": store.log("web_error", input.optString("code", "script")); break;
                         case "clear-data": if(images.scanning()||scanPending.get())throw new IOException("Wait for the scan to finish.");if(Fetcher.running())throw new IOException("Pause the fetcher before clearing collections.");store.clearDocument(); getPreferences(0).edit().putInt("clear", getPreferences(0).getInt("clear", 0) + 1).apply(); send("cleared", ""); break;
+                        case "migration-open-plus": runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/BlackWare-AI/INSFAV-Plus/releases/latest"))); } catch (ActivityNotFoundException missing) { send("error", "Unable to open the INSFAV Plus download page."); } }); break;
                         case "open": openInstagram(input.getString("user")); break;
                         default: throw new IOException("Unsupported operation");
                     }
