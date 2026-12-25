@@ -21,7 +21,7 @@
       step1: "INSFAV'da Ayarlar → Veri ve Tanılama → Özgün JSON Dışa Aktar bölümünden yedek oluştur. 6.0.0, favori kullanıcı adlarını da bu yedeğe ekler.",
       step2: "INSFAV Plus'ı yükle. Ardından Ayarlar → Veri ve Tanılama → JSON İçe Aktar bölümünden bu yedeği seç.",
       step3: "Plus içinde aynı .thumbnails klasörünü yeniden seç ve Instagram hesabına tekrar giriş yap. Klasör izni ve Instagram oturumu her uygulama için ayrıdır.",
-      note: 'JSON yedeği koleksiyonları ve favori kullanıcı adlarını taşır; uygulama ayarları ve Instagram oturumu aktarılmaz. Plus'ta klasör iznini ver, ayarlarını yeniden yap ve giriş yap. Aktarımı doğrulayana kadar INSFAV'ı kaldırma. INSFAV 6.0.0 kullanılmaya devam eder; zorunlu geçiş veya otomatik kaldırma yoktur.',
+      note: "Mevcut INSFAV verileri ve yerel görseller silinmez. JSON yedeği koleksiyonları ve favori kullanıcı adlarını taşır; uygulama ayarları ve Instagram oturumu aktarılmaz. Plus'ta klasör iznini ver, ayarlarını yeniden yap ve giriş yap. Aktarımı doğrulayana kadar INSFAV'ı kaldırma. INSFAV 6.0.0 kullanılmaya devam eder; zorunlu geçiş veya otomatik kaldırma yoktur.",
       button: "INSFAV PLUS'I İNDİR",
       buttonLabel: "INSFAV Plus'ı indir"
     }

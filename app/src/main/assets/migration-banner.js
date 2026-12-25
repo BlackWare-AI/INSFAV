@@ -10,7 +10,7 @@
       step1: 'In INSFAV, open Settings → Data & Diagnostics → Export Original JSON. Version 6.0.0 also includes your favorite usernames in this backup.',
       step2: 'Install INSFAV Plus, then open Settings → Data & Diagnostics → Import JSON and select that backup.',
       step3: 'In Plus, select the same .thumbnails folder again and sign in to Instagram. Folder permission and Instagram sessions are separate for each app.',
-      note: 'Your INSFAV data and local image files are not deleted. Migration is optional: INSFAV 6.0.0 remains usable; there is no forced switch or automatic uninstall.',
+      note: 'The JSON backup transfers collections and favorite usernames; app settings and the Instagram session are not transferred. Re-select the folder, configure Plus and sign in again. Do not uninstall INSFAV until you have verified the import. INSFAV 6.0.0 remains usable; there is no forced switch or automatic uninstall.',
       button: 'DOWNLOAD INSFAV PLUS',
       buttonLabel: 'Download INSFAV Plus'
     },
@@ -21,7 +21,7 @@
       step1: "INSFAV'da Ayarlar → Veri ve Tanılama → Özgün JSON Dışa Aktar bölümünden yedek oluştur. 6.0.0, favori kullanıcı adlarını da bu yedeğe ekler.",
       step2: "INSFAV Plus'ı yükle. Ardından Ayarlar → Veri ve Tanılama → JSON İçe Aktar bölümünden bu yedeği seç.",
       step3: "Plus içinde aynı .thumbnails klasörünü yeniden seç ve Instagram hesabına tekrar giriş yap. Klasör izni ve Instagram oturumu her uygulama için ayrıdır.",
-      note: 'INSFAV verilerin ve yerel görsel dosyaların silinmez. Geçiş isteğe bağlıdır: INSFAV 6.0.0 kullanılmaya devam eder; zorunlu geçiş veya otomatik kaldırma yoktur.',
+      note: "Mevcut INSFAV verileri ve yerel görseller silinmez. JSON yedeği koleksiyonları ve favori kullanıcı adlarını taşır; uygulama ayarları ve Instagram oturumu aktarılmaz. Plus'ta klasör iznini ver, ayarlarını yeniden yap ve giriş yap. Aktarımı doğrulayana kadar INSFAV'ı kaldırma. INSFAV 6.0.0 kullanılmaya devam eder; zorunlu geçiş veya otomatik kaldırma yoktur.",
       button: "INSFAV PLUS'I İNDİR",
       buttonLabel: "INSFAV Plus'ı indir"
     }

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -12,6 +13,9 @@ test('migration banner appears before the collection list', () => {
   assert.ok(html.indexOf('id="migration-banner"') < html.indexOf('id="search-info"'));
   assert.ok(html.includes('href="migration-banner.css"'));
   assert.ok(html.includes('src="migration-banner.js"'));
+});
+test('migration banner JavaScript parses before packaging', () => {
+  assert.doesNotThrow(() => new vm.Script(read('web/migration-banner.js')));
 });
 test('migration banner source files exactly match packaged WebView assets', () => {
   assert.equal(read('web/migration-banner.css'), read('app/src/main/assets/migration-banner.css'));
