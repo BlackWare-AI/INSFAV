@@ -25,6 +25,7 @@ test('migration banner does not inflate list overflow measurements', () => {
   assert.ok(css.includes('margin:2px 0 14px'), 'banner reserves a compact gap without creating a short-list overflow');
   assert.ok(script.includes('app.style.paddingTop = (10 + top + banner.offsetHeight + bottom)'));
   assert.ok(script.includes("new ResizeObserver(layoutBanner).observe(banner)"));
+  assert.ok(script.includes("window.dispatchEvent(new Event('scroll'))"), 'banner show/hide refreshes virtual-list scroll metrics after changing app padding');
 });
 test('migration banner source files exactly match packaged WebView assets', () => {
   assert.equal(read('web/migration-banner.css'), read('app/src/main/assets/migration-banner.css'));
