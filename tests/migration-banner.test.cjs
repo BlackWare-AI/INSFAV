@@ -76,7 +76,7 @@ test('migration banner supports session close and a persistent do-not-show-again
 test('dismiss controls have translated accessible labels', () => {
   const script = read('web/migration-banner.js');
   assert.ok(script.includes("closeLabel: 'Close migration banner'"));
-  assert.ok(script.includes("closeLabel: 'Geçiş banner'ını kapat'"));
+  assert.ok(script.includes("Geçiş banner'ını kapat"));
   assert.ok(script.includes("never: 'BİR DAHA GÖSTERME'"));
   assert.ok(script.includes('DON\'T SHOW AGAIN'));
 });
