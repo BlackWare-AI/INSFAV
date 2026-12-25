@@ -20,8 +20,8 @@ test('migration banner JavaScript parses before packaging', () => {
 test('migration banner does not inflate list overflow measurements', () => {
   const css = read('web/migration-banner.css');
   const script = read('web/migration-banner.js');
-  assert.ok(css.includes('#app{position:relative}'));
-  assert.ok(css.includes('position:absolute;top:10px;left:15px;right:15px'));
+  assert.ok(css.includes('position:fixed;z-index:9;top:10px;left:50%;transform:translateX(-50%)'));
+  assert.ok(css.includes('width:calc(100% - 30px);max-width:570px'));
   assert.ok(script.includes('app.style.paddingTop = (10 + top + banner.offsetHeight + bottom)'));
   assert.ok(script.includes("new ResizeObserver(layoutBanner).observe(banner)"));
 });
