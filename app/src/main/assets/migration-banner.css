@@ -1,0 +1,17 @@
+/* INSFAV 6.0.0 final-release migration banner. Kept separate from the main layout. */
+#migration-banner{margin:2px 0 20px;padding:16px 15px 14px;background:linear-gradient(145deg,#090909,#030303);border:1px solid #232323;border-radius:20px;color:#eee}
+.migration-banner-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.migration-banner-kicker{margin:0 0 7px;color:#888;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+#migration-title{margin:0;color:#f2f2f2;font-size:16px;line-height:1.25;font-weight:800;letter-spacing:.3px}
+#migration-lead{margin:8px 0 0;color:#aaa;font-size:11px;line-height:1.55}
+.migration-version{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:6px 8px;border:1px solid #292929;border-radius:10px;color:#888;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.migration-steps{display:grid;gap:0;margin:13px 0 0;padding:0;list-style:none}
+.migration-steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;padding:9px 0;border-top:1px solid #171717}
+.migration-step-number{display:flex;width:22px;height:22px;align-items:center;justify-content:center;border:1px solid #292929;border-radius:7px;color:#858585;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums}
+.migration-steps p{margin:1px 0 0;color:#b5b5b5;font-size:10.5px;line-height:1.55}
+#migration-note{margin:10px 0 12px;padding:10px 11px;border:1px solid #1b1b1b;border-radius:12px;background:#070707;color:#888;font-size:10px;line-height:1.55}
+#migration-install{display:block;width:100%;min-height:42px;padding:11px 14px;border:1px solid #ddd;border-radius:13px;background:#e8e8e8;color:#050505;font:700 11px/1.2 Inter,Arial,sans-serif;letter-spacing:.8px;text-align:center}
+#migration-install:active{background:#cfcfcf}
+#migration-install:focus-visible{outline:2px solid #aaa;outline-offset:3px}
+@media(max-width:360px){#migration-banner{padding:14px 12px}#migration-title{font-size:15px}.migration-steps p{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#migration-install{transition:none}}

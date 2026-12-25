@@ -1,0 +1,41 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('migration banner appears before the collection list', () => {
+  const html = read('app/src/main/assets/index.html');
+  assert.ok(html.includes('id="migration-banner"'));
+  assert.ok(html.indexOf('id="migration-banner"') < html.indexOf('id="search-info"'));
+  assert.ok(html.includes('href="migration-banner.css"'));
+  assert.ok(html.includes('src="migration-banner.js"'));
+});
+test('migration banner source files exactly match packaged WebView assets', () => {
+  assert.equal(read('web/migration-banner.css'), read('app/src/main/assets/migration-banner.css'));
+  assert.equal(read('web/migration-banner.js'), read('app/src/main/assets/migration-banner.js'));
+});
+test('Turkish and English guidance covers the full optional migration path', () => {
+  const script = read('web/migration-banner.js');
+  for (const phrase of ['Export Original JSON','Import JSON','.thumbnails','sign in to Instagram','Özgün JSON Dışa Aktar','JSON İçe Aktar','favori kullanıcı adlarını','zorunlu geçiş veya otomatik kaldırma yoktur','no forced switch or automatic uninstall'])
+    assert.ok(script.includes(phrase), 'Missing migration guidance: ' + phrase);
+});
+test('Plus download action uses a fixed official URL and a fixed native bridge command', () => {
+  const script = read('web/migration-banner.js');
+  const java = read('app/src/main/java/com/instagram/insfav/MainActivity.java');
+  const url = 'https://github.com/BlackWare-AI/INSFAV-Plus/releases/latest';
+  assert.ok(script.includes(url));
+  assert.ok(script.includes("command: 'migration-open-plus'"));
+  assert.ok(java.includes('case "migration-open-plus"'));
+  assert.ok(java.includes(url));
+});
+test('migration banner is informational and does not block the app', () => {
+  const html = read('app/src/main/assets/index.html');
+  const script = read('web/migration-banner.js');
+  assert.ok(!html.includes('migration-blocking'));
+  assert.ok(!script.includes('finishAffinity'));
+  assert.ok(!script.includes('clearData'));
+  assert.ok(script.includes('INSFAV 6.0.0 remains usable'));
+});
