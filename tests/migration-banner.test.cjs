@@ -17,6 +17,14 @@ test('migration banner appears before the collection list', () => {
 test('migration banner JavaScript parses before packaging', () => {
   assert.doesNotThrow(() => new vm.Script(read('web/migration-banner.js')));
 });
+test('migration banner does not inflate list overflow measurements', () => {
+  const css = read('web/migration-banner.css');
+  const script = read('web/migration-banner.js');
+  assert.ok(css.includes('#app{position:relative}'));
+  assert.ok(css.includes('position:absolute;top:10px;left:15px;right:15px'));
+  assert.ok(script.includes('app.style.paddingTop = (10 + top + banner.offsetHeight + bottom)'));
+  assert.ok(script.includes("new ResizeObserver(layoutBanner).observe(banner)"));
+});
 test('migration banner source files exactly match packaged WebView assets', () => {
   assert.equal(read('web/migration-banner.css'), read('app/src/main/assets/migration-banner.css'));
   assert.equal(read('web/migration-banner.js'), read('app/src/main/assets/migration-banner.js'));

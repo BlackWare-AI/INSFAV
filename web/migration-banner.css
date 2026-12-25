@@ -1,5 +1,6 @@
-/* INSFAV 6.0.0 final-release migration banner. Kept separate from the main layout. */
-#migration-banner{margin:2px 0 20px;padding:16px 15px 14px;background:linear-gradient(145deg,#090909,#030303);border:1px solid #232323;border-radius:20px;color:#eee}
+/* INSFAV 6.0.0 final-release migration banner. It overlays the reserved top area so it does not inflate list overflow metrics. */
+#app{position:relative}
+#migration-banner{position:absolute;top:10px;left:15px;right:15px;margin:2px 0 20px;padding:16px 15px 14px;background:linear-gradient(145deg,#090909,#030303);border:1px solid #232323;border-radius:20px;color:#eee}
 .migration-banner-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .migration-banner-kicker{margin:0 0 7px;color:#888;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
 #migration-title{margin:0;color:#f2f2f2;font-size:16px;line-height:1.25;font-weight:800;letter-spacing:.3px}

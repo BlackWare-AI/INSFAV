@@ -27,6 +27,15 @@
     }
   };
   const setText = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = value; };
+  function layoutBanner() {
+    const banner = document.getElementById('migration-banner');
+    const app = document.getElementById('app');
+    if (!banner || !app) return;
+    const style = getComputedStyle(banner);
+    const top = parseFloat(style.marginTop) || 0;
+    const bottom = parseFloat(style.marginBottom) || 0;
+    app.style.paddingTop = (10 + top + banner.offsetHeight + bottom) + 'px';
+  }
   function applyLanguage() {
     const selector = document.getElementById('language-choice');
     const selected = selector && (selector.value === 'tr' || selector.textContent.trim().toLowerCase() === 'tr') ? 'tr' : 'en';
@@ -39,6 +48,7 @@
     setText('migration-step-3', strings.step3);
     setText('migration-note', strings.note);
     setText('migration-install', strings.button);
+    layoutBanner();
     const button = document.getElementById('migration-install');
     if (button) button.setAttribute('aria-label', strings.buttonLabel);
     document.documentElement.lang = selected === 'tr' ? 'tr' : 'en';
@@ -59,5 +69,8 @@
       const observer = new MutationObserver(applyLanguage);
       observer.observe(selector, { attributes: true, attributeFilter: ['value'], childList: true, characterData: true, subtree: true });
     }
+    window.addEventListener('resize', layoutBanner, { passive: true });
+    const banner = document.getElementById('migration-banner');
+    if (banner && typeof ResizeObserver !== 'undefined') new ResizeObserver(layoutBanner).observe(banner);
   });
 })();
