@@ -43,18 +43,24 @@
     if (element) element.textContent = value;
   };
 
+  function notifyScrollMetrics() {
+    window.dispatchEvent(new Event('scroll'));
+  }
+
   function layoutBanner() {
     const banner = document.getElementById('migration-banner');
     const app = document.getElementById('app');
     if (!banner || !app) return;
     if (banner.hidden) {
       app.style.paddingTop = '';
+      notifyScrollMetrics();
       return;
     }
     const style = getComputedStyle(banner);
     const top = parseFloat(style.marginTop) || 0;
     const bottom = parseFloat(style.marginBottom) || 0;
     app.style.paddingTop = (10 + top + banner.offsetHeight + bottom) + 'px';
+    notifyScrollMetrics();
   }
 
   function hideBanner() {
@@ -62,6 +68,7 @@
     const app = document.getElementById('app');
     if (banner) banner.hidden = true;
     if (app) app.style.paddingTop = '';
+    notifyScrollMetrics();
   }
 
   function showBanner() {
