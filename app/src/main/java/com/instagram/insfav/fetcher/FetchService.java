@@ -20,6 +20,8 @@ public final class FetchService extends Service {
         if (!("missing".equals(action) || "resume".equals(action) || "verify_index".equals(action) || "retry_skipped".equals(action))) { stopSelf(id); return START_NOT_STICKY; }
         if (owns || !QueueControl.lock.compareAndSet(false, true)) { if (!owns) stopSelf(id); return START_NOT_STICKY; }
         owns = true; running = true; QueueControl.requested = false;
+        SessionState.prefs(this).edit().putInt("notificationId",1).commit();
+        KeepAwakeController.restore(this);
         try {
             getSystemService(NotificationManager.class).cancel(3);
             Notification notification = DownloadNotification.preparing(this);

@@ -35,6 +35,7 @@ final class HdThumbnailWriter {
             }
             if (uri == null) return false;
             host.imageWritten(user, uri, tree);
+            host.flushImages();
             HdThumbnailVerification.record(context,host,user,source,folder);
             return true;
         } catch (Exception | OutOfMemoryError ignored) {

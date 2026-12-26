@@ -149,15 +149,47 @@ final class OutputFolder {
             if (c == null || !c.moveToFirst() || !name.equals(c.getString(0))) throw new IOException("OUTPUT_FILENAME_CHANGED");
         }
     }
-    private void saveJournal(String filename,String pending,String backup)throws IOException{
-        FileOutputStream out=null;try{org.json.JSONObject value=new org.json.JSONObject().put("tree",tree.toString()).put("folder",folder.toString()).put("name",filename).put("pending",pending).put("backup",backup);out=journal.startWrite();out.write(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));journal.finishWrite(out);out=null;}catch(org.json.JSONException error){throw new IOException("OUTPUT_WRITE_FAILED");}finally{if(out!=null)journal.failWrite(out);}
+    private void saveJournal(String filename,String pending,String backup,String archive)throws IOException{
+        FileOutputStream out=null;try{org.json.JSONObject value=new org.json.JSONObject().put("tree",tree.toString()).put("folder",folder.toString()).put("name",filename).put("pending",pending).put("backup",backup).put("archive",archive);out=journal.startWrite();out.write(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));journal.finishWrite(out);out=null;}catch(org.json.JSONException error){throw new IOException("OUTPUT_WRITE_FAILED");}finally{if(out!=null)journal.failWrite(out);}
+    }
+    private Uri findChild(Uri parent,String name)throws IOException{
+        Uri child=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        try(Cursor cursor=resolver.query(child,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null)){
+            if(cursor==null)throw new IOException("OUTPUT_UNAVAILABLE");
+            while(cursor.moveToNext())if(name.equals(cursor.getString(1)))return DocumentsContract.buildDocumentUriUsingTree(tree,cursor.getString(0));
+        }
+        return null;
+    }
+    private Uri archiveDirectory()throws IOException{
+        Uri existing=findChild(folder,"Archive");
+        if(existing!=null){try(Cursor cursor=resolver.query(existing,new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE},null,null)){if(cursor==null||!cursor.moveToFirst()||!DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(0)))throw new IOException("OUTPUT_ARCHIVE_UNAVAILABLE");}return existing;}
+        Uri created=DocumentsContract.createDocument(resolver,folder,DocumentsContract.Document.MIME_TYPE_DIR,"Archive");
+        if(created==null)throw new IOException("OUTPUT_ARCHIVE_CREATE_FAILED");exactName(created,"Archive");return created;
+    }
+    private String archiveFilename(String filename,String nonce){String user=filename.substring(0,filename.length()-5);return user+"_"+System.currentTimeMillis()+"_"+nonce.substring(0,8)+".webp";}
+    private String recoveredArchiveFilename(String filename,String backupName){String user=filename.substring(0,filename.length()-5);String token=backupName.substring(".insfav-".length(),backupName.length()-".bak".length());return user+"_recovered_"+token.substring(0,Math.min(8,token.length()))+".webp";}
+    private boolean archiveBackup(Uri backup,String backupName,String archiveName)throws IOException{
+        if(archiveName==null||!archiveName.matches("[a-z0-9._-]{1,80}\\.webp"))throw new IOException("OUTPUT_ARCHIVE_NAME_INVALID");
+        exactName(backup,backupName);byte[] previous=read(resolver.openInputStream(backup));
+        if(!ThumbnailCodec.valid(previous))throw new IOException("OUTPUT_ARCHIVE_SOURCE_INVALID");
+        Uri destination=archiveDirectory(),archived=findChild(destination,archiveName);
+        if(archived==null){
+            String pendingName=archiveName.substring(0,archiveName.length()-5)+".part";Uri pending=findChild(destination,pendingName);
+            if(pending!=null){byte[] partial=read(resolver.openInputStream(pending));if(!Arrays.equals(previous,partial)){if(!DocumentsContract.deleteDocument(resolver,pending))throw new IOException("OUTPUT_ARCHIVE_RETRY_FAILED");pending=null;}}
+            if(pending==null){pending=DocumentsContract.createDocument(resolver,destination,"application/octet-stream",pendingName);if(pending==null)throw new IOException("OUTPUT_ARCHIVE_CREATE_FAILED");}
+            try(OutputStream output=resolver.openOutputStream(pending,"wt")){if(output==null)throw new IOException("OUTPUT_ARCHIVE_WRITE_FAILED");output.write(previous);output.flush();}
+            if(!Arrays.equals(previous,read(resolver.openInputStream(pending))))throw new IOException("OUTPUT_ARCHIVE_VERIFY_FAILED");
+            archived=DocumentsContract.renameDocument(resolver,pending,archiveName);if(archived==null)throw new IOException("OUTPUT_ARCHIVE_RENAME_FAILED");exactName(archived,archiveName);
+        }
+        if(!Arrays.equals(previous,read(resolver.openInputStream(archived))))throw new IOException("OUTPUT_ARCHIVE_VERIFY_FAILED");
+        try{return DocumentsContract.deleteDocument(resolver,backup);}catch(Exception ignored){return false;}
     }
     private void recoverJournal()throws IOException{
         if(!journal.getBaseFile().exists())return;
         try{
             org.json.JSONObject value=new org.json.JSONObject(new String(journal.readFully(),java.nio.charset.StandardCharsets.UTF_8));
             if(!tree.toString().equals(value.optString("tree"))||!folder.toString().equals(value.optString("folder")))return;
-            String name=value.getString("name"),backupName=value.getString("backup"),pendingName=value.getString("pending");
+            String name=value.getString("name"),backupName=value.getString("backup"),pendingName=value.getString("pending"),archiveName=value.optString("archive","");
             if(!name.matches("[a-z0-9._]{1,30}\\.webp")||!backupName.matches("\\.insfav-[a-f0-9-]+\\.bak")||!pendingName.matches("\\.insfav-[a-f0-9-]+\\.part"))throw new IOException("OUTPUT_UNAVAILABLE");
             Uri backup=files.get(backupName),finalFile=files.get(name),pending=files.get(pendingName);
             if(backup!=null){
@@ -165,11 +197,18 @@ final class OutputFolder {
                 if(finalFile!=null)try{finalValid=ThumbnailCodec.valid(read(resolver.openInputStream(finalFile)));}
                 catch(IOException error){if(!"OUTPUT_SIZE_REJECTED".equals(error.getMessage()))throw error;}
                 if(finalValid){
-                    if(!DocumentsContract.deleteDocument(resolver,backup))throw new IOException("OUTPUT_REPLACE_FAILED");
+                    if(archiveName.isEmpty())archiveName=recoveredArchiveFilename(name,backupName);
+                    if(!archiveBackup(backup,backupName,archiveName)){
+                        if(pending!=null&&!DocumentsContract.deleteDocument(resolver,pending))throw new IOException("PARTIAL_CLEANUP_FAILED");
+                        return;
+                    }
+                }else{
+                    if(finalFile!=null&&!DocumentsContract.deleteDocument(resolver,finalFile))throw new IOException("OUTPUT_REPLACE_FAILED");
+                    Uri restored=DocumentsContract.renameDocument(resolver,backup,name);if(restored==null)throw new IOException("OUTPUT_REPLACE_FAILED");exactName(restored,name);
                 }
-                else{if(finalFile!=null&&!DocumentsContract.deleteDocument(resolver,finalFile))throw new IOException("OUTPUT_REPLACE_FAILED");Uri restored=DocumentsContract.renameDocument(resolver,backup,name);if(restored==null)throw new IOException("OUTPUT_REPLACE_FAILED");exactName(restored,name);}
             }
-            if(pending!=null&&!DocumentsContract.deleteDocument(resolver,pending))throw new IOException("PARTIAL_CLEANUP_FAILED");journal.delete();
+            if(pending!=null&&!DocumentsContract.deleteDocument(resolver,pending))throw new IOException("PARTIAL_CLEANUP_FAILED");
+            journal.delete();
         }catch(org.json.JSONException error){throw new IOException("OUTPUT_UNAVAILABLE",error);}
     }
     private static final Object WRITE_LOCK=new Object();
@@ -201,7 +240,7 @@ final class OutputFolder {
             if(existingValid&&!replace)return lookup(filename);
             if (missingOnly) { files.clear(); files.putAll(children(folder)); if (files.containsKey(filename)) return null; }
             String nonce=java.util.UUID.randomUUID().toString();String pendingName=".insfav-"+nonce+".part",backupName=".insfav-"+nonce+".bak";
-            Uri pending=null,old=lookup(filename),backup=null,committed=null;boolean finalVerified=false;
+            Uri pending=null,old=lookup(filename),backup=null,committed=null;String archiveName=old==null?"":archiveFilename(filename,nonce);boolean finalVerified=false;
 
             if(old!=null&&existingValid){
                 exactName(old,filename);
@@ -211,18 +250,18 @@ final class OutputFolder {
             }
             String writingUser=Identity.normalize(filename.substring(0,filename.length()-5));FetcherCatalog.writing.add(writingUser);
             try{
-                if (missingOnly) saveJournal(filename, pendingName, backupName);
+                if (missingOnly) saveJournal(filename,pendingName,backupName,archiveName);
                 pending=DocumentsContract.createDocument(resolver,folder,"application/octet-stream",pendingName);if(pending==null)throw new IOException("OUTPUT_CREATE_FAILED");exactName(pending,pendingName);
                 try(OutputStream output=resolver.openOutputStream(pending,"wt")){if(output==null)throw new IOException("OUTPUT_WRITE_FAILED");output.write(bytes);output.flush();}
                 if(!ThumbnailCodec.valid(read(resolver.openInputStream(pending))))throw new IOException("OUTPUT_READBACK_FAILED");
-                saveJournal(filename,pendingName,backupName);
+                saveJournal(filename,pendingName,backupName,archiveName);
                 if(old!=null){backup=DocumentsContract.renameDocument(resolver,old,backupName);if(backup==null)throw new IOException("ATOMIC_RENAME_UNSUPPORTED");exactName(backup,backupName);}
                 committed=DocumentsContract.renameDocument(resolver,pending,filename);if(committed==null)throw new IOException("ATOMIC_RENAME_UNSUPPORTED");pending=null;exactName(committed,filename);
                 if(!ThumbnailCodec.valid(read(resolver.openInputStream(committed))))throw new IOException("OUTPUT_FINAL_VERIFY_FAILED");
                 finalVerified=true;
                 // Only a verified new final file may replace the old valid content.
                 boolean cleaned=backup==null;
-                if(backup!=null){try{cleaned=DocumentsContract.deleteDocument(resolver,backup);}catch(Exception ignored){/* Retry cleanup through the journal. */}}
+                if(backup!=null)cleaned=archiveBackup(backup,backupName,archiveName);
                 if(cleaned)journal.delete();files.put(filename,committed);lastWriteCreated=true;
                 if(catalog!=null)catalog.image(new QueueStore.Image(Identity.normalize(filename.substring(0,filename.length()-5)),committed.toString(),filename,bytes.length,ThumbnailCodec.TARGET_SIZE,ThumbnailCodec.TARGET_SIZE,System.currentTimeMillis(),true));
                 seenRevision=CONTENT_REVISION.incrementAndGet();return committed;

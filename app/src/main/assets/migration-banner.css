@@ -1,0 +1,24 @@
+/* INSFAV 6.0.0 final-release migration banner. Fixed overlay keeps banner geometry independent from list overflow. */
+#migration-banner{position:fixed;z-index:9;top:10px;left:50%;transform:translateX(-50%);width:calc(100% - 30px);max-width:570px;margin:2px 0 14px;padding:16px 15px 14px;background:linear-gradient(145deg,#090909,#030303);border:1px solid #232323;border-radius:20px;color:#eee}
+.migration-banner-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.migration-banner-kicker{margin:0 0 7px;color:#888;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+#migration-title{margin:0;color:#f2f2f2;font-size:16px;line-height:1.25;font-weight:800;letter-spacing:.3px}
+#migration-lead{margin:8px 0 0;color:#aaa;font-size:11px;line-height:1.55}
+.migration-banner-actions{display:flex;align-items:center;gap:7px;flex:none}
+.migration-version{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:6px 8px;border:1px solid #292929;border-radius:10px;color:#888;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+#migration-close{display:grid;place-items:center;width:30px;height:30px;flex:none;padding:0;border:1px solid #292929;border-radius:9px;background:#0b0b0b;color:#999;font:400 20px/1 Arial,sans-serif}
+#migration-close:active{background:#171717}
+#migration-close:focus-visible,#migration-hide-forever:focus-visible{outline:2px solid #aaa;outline-offset:3px}
+.migration-steps{display:grid;gap:0;margin:13px 0 0;padding:0;list-style:none}
+.migration-steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;padding:9px 0;border-top:1px solid #171717}
+.migration-step-number{display:flex;width:22px;height:22px;align-items:center;justify-content:center;border:1px solid #292929;border-radius:7px;color:#858585;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums}
+.migration-steps p{margin:1px 0 0;color:#b5b5b5;font-size:10.5px;line-height:1.55}
+#migration-note{margin:10px 0 12px;padding:10px 11px;border:1px solid #1b1b1b;border-radius:12px;background:#070707;color:#888;font-size:10px;line-height:1.55}
+#migration-install{display:block;width:100%;min-height:42px;padding:11px 14px;border:1px solid #ddd;border-radius:13px;background:#e8e8e8;color:#050505;font:700 11px/1.2 Inter,Arial,sans-serif;letter-spacing:.8px;text-align:center}
+#migration-install:active{background:#cfcfcf}
+#migration-install:focus-visible{outline:2px solid #aaa;outline-offset:3px}
+#migration-hide-forever{display:block;min-height:32px;margin:7px auto 0;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:#777;font:600 9px/1.3 Inter,Arial,sans-serif;letter-spacing:.7px;text-align:center}
+#migration-hide-forever:active{background:#101010;color:#bbb}
+#migration-hide-forever:disabled{opacity:.55}
+@media(max-width:360px){#migration-banner{padding:14px 12px}#migration-title{font-size:15px}.migration-steps p{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#migration-install,#migration-close,#migration-hide-forever{transition:none}}

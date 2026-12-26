@@ -12,7 +12,6 @@ import static org.junit.Assert.*;
 /** Identical anonymous provider and loop on both source commits; JVM timings, not phone storage. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=34,manifest=Config.NONE)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ThumbnailPipelineBenchmarkTest {
  @Test public void measureOriginalByteServingAndPrivateStorage()throws Exception {
   LocalImagesTest harness=new LocalImagesTest();harness.setup();

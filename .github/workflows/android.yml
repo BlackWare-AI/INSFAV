@@ -1,6 +1,7 @@
 name: Android verification
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -12,7 +13,7 @@ concurrency:
 jobs:
   verify:
     if: ${{ !startsWith(github.head_ref || github.ref_name, 'package-verified-') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +31,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run web
       - run: git diff --exit-code -- app/src/main/assets tools/web-bundle.json web/maps
-      - run: node --test tests/core.test.cjs
+      - run: node --test tests/core.test.cjs tests/migration-banner.test.cjs
       - run: |
           mkdir -p /tmp/insfav-policy
           javac -d /tmp/insfav-policy app/src/main/java/com/instagram/insfav/ThumbnailPolicy.java tests/java/com/instagram/insfav/ThumbnailPolicyTest.java
@@ -38,6 +39,7 @@ jobs:
       - name: Baseline native image pipeline measurement
         run: |
           git worktree add --detach /tmp/insfav-native-baseline 54b43f8151ded94ef0b6655c8575d519effe7fb6
+          cp settings.gradle /tmp/insfav-native-baseline/settings.gradle
           cp app/src/test/java/com/instagram/insfav/ThumbnailPipelineBenchmarkTest.java /tmp/insfav-native-baseline/app/src/test/java/com/instagram/insfav/
           gradle -p /tmp/insfav-native-baseline :app:testDebugUnitTest --tests com.instagram.insfav.ThumbnailPipelineBenchmarkTest
           mkdir -p measurements
@@ -45,6 +47,7 @@ jobs:
       - name: Baseline read-only rescan on 15000 synthetic files
         run: |
           git worktree add --detach /tmp/insfav-rescan-baseline ba7812fc38e7e35834b909d72740c2873b7e05e7
+          cp settings.gradle /tmp/insfav-rescan-baseline/settings.gradle
           cp app/src/test/java/com/instagram/insfav/RescanBenchmarkTest.java /tmp/insfav-rescan-baseline/app/src/test/java/com/instagram/insfav/
           gradle -p /tmp/insfav-rescan-baseline :app:testDebugUnitTest --tests com.instagram.insfav.RescanBenchmarkTest
           cp /tmp/insfav-rescan-baseline/app/build/test-results/testDebugUnitTest/TEST-com.instagram.insfav.RescanBenchmarkTest.xml measurements/rescan-before.xml

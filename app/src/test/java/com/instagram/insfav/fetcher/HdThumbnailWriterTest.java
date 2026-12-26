@@ -24,6 +24,7 @@ public class HdThumbnailWriterTest {
     Context context;
     File folder;
     AtomicInteger indexed = new AtomicInteger();
+    AtomicInteger flushed = new AtomicInteger();
     CountDownLatch written = new CountDownLatch(1);
     Fetcher.Host host;
 
@@ -43,6 +44,7 @@ public class HdThumbnailWriterTest {
                 assertTrue(ThumbnailCodec.valid(OutputFolder.read(context.getContentResolver().openInputStream(uri))));
                 indexed.incrementAndGet(); written.countDown();
             }
+            public void flushImages() { flushed.incrementAndGet(); }
         };
     }
     byte[] saved() throws Exception { return Files.readAllBytes(new File(folder, "example.webp").toPath()); }
@@ -62,13 +64,13 @@ public class HdThumbnailWriterTest {
             offset += 8 + size + (size & 1);
         }
         assertTrue(lossy);
-        assertEquals(1, indexed.get()); assertOnlyFinal();
+        assertEquals(1, indexed.get()); assertEquals(1, flushed.get()); assertOnlyFinal();
         for (byte b : copy) assertEquals(0, b);
         assertNotEquals(0, remote[0]);
         long modified = new File(folder, "example.webp").lastModified(); byte[] first = saved();
         save(CodecTest.png(900, 900));
         assertArrayEquals(first, saved()); assertEquals(modified, new File(folder, "example.webp").lastModified());
-        assertEquals(1, indexed.get()); assertOnlyFinal();
+        assertEquals(1, indexed.get()); assertEquals(1, flushed.get()); assertOnlyFinal();
     }
     @Test public void preservesExistingLegacyAndCaseVariantWithoutEvenConvertingNewBytes() throws Exception {
         Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
@@ -120,6 +122,15 @@ public class HdThumbnailWriterTest {
         FileOutputStream out=journal.startWrite();out.write(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));journal.finishWrite(out);
         new OutputFolder(context,harness.tree.toString()); assertArrayEquals(first,saved()); assertOnlyFinal();
         assertFalse(journal.getBaseFile().exists());
+    }
+    @Test public void changedHdPhotoArchivesThePrevious256WebpBeforeReplacingIt() throws Exception {
+        assertTrue(HdThumbnailWriter.save(context,host,"example",CodecTest.png(640,480,android.graphics.Color.BLUE)));
+        byte[] previous=saved();
+        assertTrue(HdThumbnailWriter.save(context,host,"example",CodecTest.png(900,900,android.graphics.Color.RED)));
+        assertFalse(Arrays.equals(previous,saved()));
+        File[] history=new File(folder,"Archive").listFiles((d,n)->n.endsWith(".webp"));
+        assertNotNull(history);assertEquals(1,history.length);assertArrayEquals(previous,Files.readAllBytes(history[0].toPath()));
+        assertTrue(ThumbnailCodec.valid(saved()));
     }
     @Test public void realRemoteCompletionSavesWithoutAnyAdditionalProviderRequest() throws Exception {
         remote(false,false);
